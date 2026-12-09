@@ -68,6 +68,7 @@ export default function GaGuidePage() {
   }, [query]);
 
   return (
+    <div className="h-full overflow-y-auto">
     <div className="p-4 lg:p-8 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex-1 min-w-[240px]">
@@ -104,6 +105,7 @@ export default function GaGuidePage() {
           )}
         </Card>
       ))}
+    </div>
     </div>
   );
 }
