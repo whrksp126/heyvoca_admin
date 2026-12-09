@@ -11,6 +11,7 @@ import BookstorePage from './features/bookstore/BookstorePage';
 import DictSyncPage from './features/dictSync/DictSyncPage';
 import UserStatsPage from './features/users/UserStatsPage';
 import ReportsPage from './features/reports/ReportsPage';
+import GaGuidePage from './features/gaGuide/GaGuidePage';
 
 export default function App() {
   const [status, setStatus] = useState('loading'); // loading | out | in
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="/dict-sync" element={<DictSyncPage onAuthError={handleLogout} />} />
         <Route path="/reports" element={<ReportsPage onAuthError={handleLogout} />} />
         <Route path="/users" element={<UserStatsPage onAuthError={handleLogout} />} />
+        <Route path="/ga-guide" element={<GaGuidePage />} />
         <Route path="*" element={<Navigate to="/overview" replace />} />
       </Routes>
     </AdminShell>
