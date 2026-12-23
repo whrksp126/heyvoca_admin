@@ -2,16 +2,16 @@
 // ⚠️ 실서비스 코드에서 GA 이벤트를 추가·변경·삭제하면 이 파일도 같이 고칠 것.
 //   - 웹:   heyvoca_service/heyvoca_front/src/utils/analytics.js (trackEvent/trackPageView 호출처)
 //   - 랜딩: heyvoca_landing/src/layouts/BaseLayout.astro, src/pages/go.astro
-//   - 앱:   heyvoca_app/src/handlers/webviewMessageHandler.ts (setAnalyticsUserId)
+//   - 앱:   heyvoca_app/src/v2/lib/analytics.js (앱 1.2.0 네이티브 화면), src/handlers/nativeMessages.ts (setAnalyticsUserId)
 
-export const UPDATED_AT = '2026-12-09';
+export const UPDATED_AT = '2026-12-23';
 
 export const STREAMS = [
   {
     key: 'web',
     label: '헤이보카 서비스 (앱 화면 + 웹)',
     gaId: 'G-2E52ET68PR',
-    desc: '앱 안의 화면도 전부 웹으로 그려지므로, 앱·웹 사용자 행동은 모두 이 스트림에 쌓입니다. 사용자 속성 platform 으로 app_ios / app_android / web 을 구분하세요.',
+    desc: '웹과 앱 1.1.x 이하의 사용자 행동이 쌓입니다(그 버전까지는 앱 화면도 웹). 앱 1.2.0부터 앱 안의 행동은 아래 "모바일 앱" 스트림에 쌓입니다. 사용자 속성 platform 으로 app_ios / app_android / web 을 구분하세요.',
   },
   {
     key: 'landing',
@@ -23,7 +23,7 @@ export const STREAMS = [
     key: 'app',
     label: '모바일 앱 (Firebase Analytics, 앱 1.1.9 이상)',
     gaId: 'Firebase 연결 스트림 (iOS / Android)',
-    desc: '설치·첫 실행·앱 열기·업데이트 같은 기본 이벤트는 Firebase 가 자동 수집합니다. 광고 ID 는 수집하지 않습니다.',
+    desc: '설치·첫 실행·앱 열기·업데이트는 Firebase 가 자동 수집합니다. 앱 1.2.0부터는 화면 조회·가입·학습·구매 이벤트도 여기에 쌓입니다(이름은 서비스 스트림과 같게 맞춤). 광고 ID 는 수집하지 않습니다.',
   },
 ];
 
@@ -196,14 +196,136 @@ export const EVENTS = [
     when: 'Firebase 가 자동으로 수집 — 첫 실행, 앱 열기, 업데이트, 삭제(Android) 등.',
     where: '앱 전체',
     params: [],
-    tip: '설치 수·재방문은 이 스트림, 앱 안에서의 행동은 위 "서비스" 스트림을 보세요.',
+    tip: '설치 수·재방문은 이 이벤트들로 봅니다.',
+  },
+  {
+    stream: 'app', kind: 'event', name: 'screen_view', group: '화면 이동',
+    when: '화면이 바뀔 때마다 1번 (앱 1.2.0 이상). 아래 시트·팝업은 세지 않음.',
+    where: '홈·학습·로그인과 전체 화면(상점, 프로필, 단어 사전, 단어장, 사진으로 찾기, 설정, 보카 통계, 연속 학습, 고객지원)',
+    params: [
+      { key: 'screen_name', desc: '화면 이름 — /home, /take-test, /login, /book-store(상점), /mypage(프로필), /dictionary, /vocabulary-sheets(단어장), /ocr, /settings, /stats, /streak, /support' },
+      { key: 'page_path', desc: 'screen_name 과 같은 값' },
+    ],
+    tip: '"페이지 및 화면" 보고서에서 서비스 스트림의 page_view 와 이어서 볼 수 있습니다.',
+  },
+  {
+    stream: 'app', kind: 'event', name: 'sign_up', group: '가입 퍼널',
+    when: '새 계정으로 처음 로그인했을 때 (가입일이 오늘인 계정이 로그인하면 기기당 한 번).',
+    where: '로그인 화면',
+    params: [
+      { key: 'method', desc: 'google / apple' },
+    ],
+    tip: '앱 1.2.0에는 온보딩이 없어 onboarding_start·onboarding_complete 는 찍히지 않습니다.',
+  },
+  {
+    stream: 'app', kind: 'event', name: 'login', group: '가입 퍼널',
+    when: '구글 / 애플 로그인에 성공했을 때 (신규·기존 사용자 모두).',
+    where: '로그인 화면',
+    params: [
+      { key: 'method', desc: 'google / apple' },
+    ],
+  },
+  {
+    stream: 'app', kind: 'event', name: 'study_start', group: '학습',
+    when: '학습을 새로 시작해 문제가 준비됐을 때. (하던 학습을 이어 할 때는 안 찍힘)',
+    where: '학습 화면',
+    params: [
+      { key: 'test_type', desc: 'today = 단어 학습(복습) / plant = 새 단어 학습 / sentence = 실전 예문' },
+      { key: 'word_cnt', desc: '이번에 학습할 단어 수' },
+    ],
+  },
+  {
+    stream: 'app', kind: 'event', name: 'study_complete', group: '학습',
+    when: '학습을 끝까지 마치고 결과가 서버에 저장됐을 때.',
+    where: '학습 결과 화면',
+    params: [
+      { key: 'test_type', desc: 'study_start 와 같음' },
+      { key: 'question_cnt', desc: '채점한 문제 수' },
+      { key: 'correct_cnt', desc: '맞힌 문제 수' },
+      { key: 'incorrect_cnt', desc: '틀린 문제 수' },
+    ],
+    tip: 'study_start 대비 study_complete 비율 = 학습 완주율.',
+  },
+  {
+    stream: 'app', kind: 'event', name: 'new_word_complete', group: '학습',
+    when: '새 단어 학습을 마쳤을 때 study_complete 와 함께.',
+    where: '학습 결과 화면',
+    params: [
+      { key: 'word_cnt', desc: '새로 익힌 단어 수' },
+      { key: 'known_cnt', desc: '이미 알고 있던 단어 수' },
+    ],
+  },
+  {
+    stream: 'app', kind: 'event', name: 'bookstore_add', group: '단어·단어장',
+    when: '상점의 단어장을 구매(무료 포함)해 내 단어장에 담았을 때.',
+    where: '상점·단어장 상세의 구매 확인 시트',
+    params: [
+      { key: 'book_id', desc: '단어장 번호 (어드민 "북스토어" 메뉴의 ID)' },
+    ],
+  },
+  {
+    stream: 'app', kind: 'event', name: 'vocabook_create', group: '단어·단어장',
+    when: '상점에서 빈 단어장을 만들었을 때.',
+    where: '상점 구매 확인 시트',
+    params: [],
+  },
+  {
+    stream: 'app', kind: 'event', name: 'spend_virtual_currency', group: '결제',
+    when: '보석을 써서 무언가를 샀을 때 (무료는 제외).',
+    where: '상점, 단어장 상세, 연속 학습(보호권), 학습 중 힌트·콤보 방패 구매',
+    params: [
+      { key: 'virtual_currency_name', desc: '항상 gem' },
+      { key: 'value', desc: '사용한 보석 수' },
+      { key: 'item_name', desc: '아이템 이름(hint, combo 등) / 단어장은 book / 빈 단어장은 empty_book' },
+    ],
+  },
+  {
+    stream: 'app', kind: 'event', name: 'begin_checkout', group: '결제',
+    when: '보석 상품을 눌러 스토어 결제를 시작했을 때.',
+    where: '보석 충전 시트',
+    params: [
+      { key: 'value', desc: '결제 금액 (원)' },
+      { key: 'currency', desc: '항상 KRW' },
+      { key: 'items', desc: '상품 ID' },
+    ],
+  },
+  {
+    stream: 'app', kind: 'event', name: 'purchase', group: '결제',
+    when: '보석 결제가 성공하고 서버 확인까지 끝났을 때. (결과가 오기 전에 시트를 닫으면 안 찍힘)',
+    where: '보석 충전 시트',
+    params: [
+      { key: 'value', desc: '결제 금액 (원)' },
+      { key: 'currency', desc: '항상 KRW' },
+      { key: 'transaction_id', desc: '스토어 거래 번호' },
+      { key: 'items', desc: '상품 ID' },
+    ],
+    tip: 'GA "수익 창출" 보고서에 자동 반영됩니다. begin_checkout 대비 purchase 비율 = 결제 성공률.',
+  },
+  {
+    stream: 'app', kind: 'event', name: 'purchase_failed', group: '결제',
+    when: '보석 결제가 취소되거나 실패했을 때.',
+    where: '보석 충전 시트',
+    params: [
+      { key: 'item_id', desc: '상품 ID' },
+      { key: 'reason', desc: 'cancelled = 사용자가 취소 / not_verified = 서버 확인 실패 / no_response = 앱 무응답 / 그 밖은 스토어 오류 코드' },
+    ],
+  },
+  {
+    stream: 'app', kind: 'event', name: 'gift_claim', group: '보상',
+    when: '이번 주 선물 상자를 열어 보상을 받았을 때.',
+    where: '홈, 연속 학습 화면',
+    params: [
+      { key: 'reward_type', desc: 'gem = 보석 / shield = 보호권' },
+      { key: 'reward_amount', desc: '받은 개수' },
+    ],
   },
   {
     stream: 'app', kind: 'user', name: 'user_id', group: '사용자 식별',
-    when: '웹 화면에서 로그인/로그아웃하면 앱에도 같은 사용자 번호를 전달 (앱 1.1.9 이상).',
+    when: '로그인하면 내부 사용자 번호를 연결, 로그아웃·탈퇴 시 해제 (앱 1.1.9 이상). 이메일·닉네임은 보내지 않음.',
     where: '앱 전체',
     params: [
       { key: 'user_id', desc: '헤이보카 내부 사용자 번호 (서비스 스트림과 같은 값)' },
+      { key: 'platform (사용자 속성)', desc: 'app_ios / app_android (앱 1.2.0 이상)' },
     ],
   },
 ];
