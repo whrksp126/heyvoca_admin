@@ -164,10 +164,10 @@ export const EVENTS = [
   {
     stream: 'landing', kind: 'event', name: 'store_click', group: '설치 유도',
     when: '앱스토어 / 플레이스토어 다운로드 버튼을 눌렀을 때.',
-    where: '랜딩 상단 헤더 버튼, 페이지 내 다운로드 섹션 버튼',
+    where: '랜딩 첫 화면 버튼, 상단 헤더 버튼, 맨 아래 다운로드 섹션 버튼',
     params: [
       { key: 'store', desc: 'app_store / play_store / web' },
-      { key: 'location', desc: 'header = 상단 헤더 / download_cta = 다운로드 섹션' },
+      { key: 'location', desc: 'hero = 첫 화면 / header = 상단 헤더 링크 / header_get_app = 헤더 앱 받기(모바일) / download_cta = 맨 아래 다운로드 섹션' },
     ],
   },
   {
