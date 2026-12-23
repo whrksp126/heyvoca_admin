@@ -167,7 +167,7 @@ export const EVENTS = [
     where: '랜딩 첫 화면 버튼, 상단 헤더 버튼, 맨 아래 다운로드 섹션 버튼',
     params: [
       { key: 'store', desc: 'app_store / play_store / web' },
-      { key: 'location', desc: 'hero = 첫 화면 / header = 상단 헤더 링크 / header_get_app = 헤더 앱 받기(모바일) / download_cta = 맨 아래 다운로드 섹션' },
+      { key: 'location', desc: 'hero = 첫 화면 / header_get_app = 헤더 앱 받기(모바일) / download_cta = 맨 아래 다운로드 섹션' },
     ],
   },
   {
