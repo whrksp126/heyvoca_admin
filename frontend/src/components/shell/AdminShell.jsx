@@ -1,11 +1,12 @@
 // 관리자 셸 — lg 이상: 좌측 고정 사이드바 + 상단 바 없음(기존 그대로).
 // lg 미만(모바일/태블릿): 상단 바 + 햄버거로 여는 사이드 드로어.
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  ChartLineUp, Books, Translate, Storefront, ArrowsClockwise, Flag, UsersThree, ChartPieSlice, SignOut, List, X,
+  ChartLineUp, Books, Translate, Storefront, ArrowsClockwise, Flag, UsersThree, ChartPieSlice, ChatCircleDots, SignOut, List, X,
 } from '@phosphor-icons/react';
 import { ScrollContext } from '@/lib/scrollContext';
+import { getSupportSummary, SUPPORT_CHANGED } from '@/features/support/api';
 
 const NAV = [
   { to: '/overview', label: '개요', icon: ChartLineUp },
@@ -14,6 +15,7 @@ const NAV = [
   { to: '/bookstore', label: '북스토어', icon: Storefront },
   { to: '/dict-sync', label: '사전 동기화', icon: ArrowsClockwise },
   { to: '/reports', label: '신고 관리', icon: Flag },
+  { to: '/support', label: '고객 문의', icon: ChatCircleDots },
   { to: '/users', label: '유저 관리', icon: UsersThree },
   { to: '/ga-guide', label: 'GA 이벤트 안내', icon: ChartPieSlice },
 ];
@@ -22,6 +24,17 @@ export default function AdminShell({ userId, onLogout, children }) {
   const mainRef = useRef(null);
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
+
+  // 메뉴의 미답변 문의 건수 — 화면을 옮기거나 답변·상태를 바꿀 때 다시 읽는다
+  const [openSupport, setOpenSupport] = useState(0);
+  useEffect(() => {
+    const load = () => getSupportSummary()
+      .then((r) => setOpenSupport(r?.data?.by_status?.open || 0))
+      .catch(() => {});
+    load();
+    window.addEventListener(SUPPORT_CHANGED, load);
+    return () => window.removeEventListener(SUPPORT_CHANGED, load);
+  }, [location.pathname]);
 
   const currentLabel = NAV.find((n) => location.pathname.startsWith(n.to))?.label || '';
 
@@ -41,6 +54,11 @@ export default function AdminShell({ userId, onLogout, children }) {
         >
           <Icon size={20} weight="bold" />
           {label}
+          {to === '/support' && openSupport > 0 && (
+            <span className="ml-auto min-w-[20px] px-1.5 py-0.5 rounded-full bg-status-error-600 text-white text-[11px] font-bold text-center" aria-label={`미답변 ${openSupport}건`}>
+              {openSupport}
+            </span>
+          )}
         </NavLink>
       ))}
     </nav>
