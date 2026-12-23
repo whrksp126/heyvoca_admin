@@ -18,6 +18,8 @@ const REASON_LABEL = {
   grading: '정답 판정이 틀림', question: '문제가 이상함', other: '기타',
 };
 const LANG_LABEL = { en: '영어', ja: '일본어', script: '글자', custom: '직접 추가' };
+// 새 앱 학습 화면에서 온 신고는 test_type 이 'v2_' 로 시작한다
+const isNewApp = (r) => r?.test_type?.startsWith('v2_');
 
 
 const TABS = [
@@ -213,7 +215,10 @@ function ContentReports({ onAuthError }) {
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap"><Tag tone="pink">{r.reason_label}</Tag></td>
                     <td className="px-3 py-2 max-w-[280px] truncate text-layout-gray-500">{r.memo || ''}</td>
-                    <td className="px-3 py-2 text-xs text-layout-gray-400">{r.question_type || '-'}</td>
+                    <td className="px-3 py-2 text-xs text-layout-gray-400 whitespace-nowrap">
+                      {isNewApp(r) && <span className="mr-1.5"><Tag tone="blue">새 앱</Tag></span>}
+                      {r.question_type || '-'}
+                    </td>
                     <td className="px-3 py-2"><Tag tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status] || r.status}</Tag></td>
                   </tr>
                 ))}
@@ -339,6 +344,7 @@ function ReportDetailDrawer({ id, onClose, onChanged, onEditVoca, handleErr, toa
           <div className="flex flex-wrap gap-2 items-center">
             <Tag tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Tag>
             <Tag tone="pink">{r.reason_label}</Tag>
+            {isNewApp(r) && <Tag tone="blue">새 앱</Tag>}
             <Tag>{LANG_LABEL[r.dict_lang] || r.dict_lang || '-'}</Tag>
             {r.question_type && <Tag tone="blue">{r.question_type}</Tag>}
             {r.test_type && <Tag>{r.test_type}</Tag>}
