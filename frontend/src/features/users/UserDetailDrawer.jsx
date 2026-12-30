@@ -1,7 +1,4 @@
-// 유저 관리 — 사용자 한 명의 학습 기록 상세 (읽기 전용).
-// 숫자는 앱이 쓰는 서비스 함수를 그대로 호출해 만든다(heyvoca_back app/services/admin_user_detail.py).
-// 2026-11-19 2차 — 드로어 안은 사용자가 앱에서 보는 그림 그대로(작물·아이템·불꽃·메달·문제 유형).
-// 그림·이름·색은 ./appArt.jsx 가 앱(heyvoca_front)에서 옮겨 온 것만 쓴다.
+// 어드민 사용자 상세 — 1.2.0 기준. 프로필·단어현황·연속학습·학습기록만 표시.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaretDown, CaretRight, SealCheck } from '@phosphor-icons/react';
 import { Drawer } from '@/components/ui/overlays';
@@ -9,31 +6,17 @@ import { Button, Card, Spinner, Tag } from '@/components/ui/primitives';
 import { ApiError } from '@/lib/api';
 import { getUserDetail, getUserHistory } from './api';
 import {
-  ART, ITEM_ART, ITEM_LABEL, ITEM_DESC, STAGES, HEALTHS, CropImage,
-  StreakChip, StreakChipLegend, cellState, STREAK_LIT, RUN_CAPSULE_CLASS, litRuns,
-  AchievementMedal, achievementTier, questionTypeOf,
+  ART, StreakChip, StreakChipLegend, cellState, STREAK_LIT, RUN_CAPSULE_CLASS, litRuns,
 } from './appArt';
 
 const PLATFORM_LABEL = { ios: 'iOS', android: 'Android', web: '웹', unknown: '알 수 없음' };
 const ACTIVITY_LABEL = { active: '활성', at_risk: '잠재 이탈', churned: '이탈' };
-const ACTIVITY_TONE = { active: 'green', at_risk: 'yellow', churned: 'red' };
-const LOGIN_LABEL = { google: 'Google', apple: 'Apple', other: '기타' };
-const REAL_LABEL = { real: '실사용자', pending: '판정 대기', no: '미전환' };
-const REAL_TONE = { real: 'green', pending: 'yellow', no: 'gray' };
-const LANG_LABEL = { en: '영어', ja: '일본어' };
-
-const TEST_TYPE_LABEL = {
-  plant: '새 씨앗 심기',
-  quick: '농장 돌보기',
-};
-// 씨앗 심기는 씨앗 봉투 그림, 나머지(복습 등)는 물뿌리개
-const testTypeArt = (t) => (t === 'plant' ? ART.seedPacket : ART.care);
-
-const SHIELD_REASON = {
-  WEEKLY_GRANT: '주간 지급', STREAK_REWARD: '연속 보상', GEM_PURCHASE: '보석 구매', SPENT: '사용',
-  MIGRATION: '전환 보상', ADMIN_ADJUST: '관리자 조정', EVENT: '이벤트', STAGE_REWARD: '성장 보상',
-};
-const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const ACTIVITY_TONE  = { active: 'green', at_risk: 'yellow', churned: 'red' };
+const LOGIN_LABEL    = { google: 'Google', apple: 'Apple', other: '기타' };
+const REAL_LABEL     = { real: '실사용자', pending: '판정 대기', no: '미전환' };
+const REAL_TONE      = { real: 'green', pending: 'yellow', no: 'gray' };
+const LANG_LABEL     = { en: '영어', ja: '일본어' };
+const TEST_TYPE_LABEL = { plant: '새 씨앗 심기', quick: '농장 돌보기' };
 
 const fmt = (n) => (typeof n === 'number' ? n.toLocaleString() : '—');
 const dt = (iso) => {
@@ -75,36 +58,12 @@ function KV({ label, children }) {
   );
 }
 
-/** 그림 + 이름 + 개수 칸 — 앱 마이페이지 창고 · 홈 팻말과 같은 결 */
-function ArtTile({ art, label, count, color, sub, dim, ring, title }) {
+function StatBox({ label, value, sub, accent }) {
   return (
-    <div
-      title={title}
-      className={`flex flex-col items-center rounded-[14px] bg-layout-gray-50 px-1.5 pb-2.5 pt-3 ${dim ? 'opacity-40' : ''} ${ring ? 'ring-[1.5px] ring-inset' : ''}`}
-      style={ring ? { '--tw-ring-color': ring } : undefined}
-    >
-      <span className="flex h-11 w-11 items-center justify-center">{art}</span>
-      <span className="mt-1.5 text-center text-[11.5px] font-bold tracking-[-0.03em] text-layout-gray-500 [word-break:keep-all]">{label}</span>
-      <span className="text-[17px] font-extrabold leading-tight tabular-nums tracking-[-0.03em]" style={color ? { color } : undefined}>{count}</span>
-      {sub && <span className="text-[10.5px] text-layout-gray-300">{sub}</span>}
-    </div>
-  );
-}
-
-const Img = ({ src, size = 40, className = '' }) => (
-  <img src={src} alt="" draggable={false} className={`select-none object-contain ${className}`} style={{ width: size, height: size }} />
-);
-
-/** 단계/건강 분포 한 줄 막대 — 칸 그림 아래 비율만 보조로 보여 준다 */
-function RatioBar({ defs, counts }) {
-  const total = defs.reduce((a, d) => a + (counts?.[d.key] || 0), 0);
-  if (!total) return null;
-  return (
-    <div className="mt-2 flex h-2 w-full gap-[2px] overflow-hidden rounded-full bg-layout-gray-50">
-      {defs.map((d) => {
-        const n = counts?.[d.key] || 0;
-        return n ? <span key={d.key} title={`${d.label} ${n}`} style={{ width: `${(n / total) * 100}%`, background: d.color }} /> : null;
-      })}
+    <div className="flex flex-col items-center rounded-[14px] bg-layout-gray-50 px-3 py-3 text-center">
+      <span className="text-[11px] text-layout-gray-400 mb-1">{label}</span>
+      <span className={`text-[22px] font-extrabold tabular-nums leading-tight tracking-[-0.04em] ${accent || 'text-layout-black'}`}>{value}</span>
+      {sub && <span className="text-[10.5px] text-layout-gray-300 mt-0.5">{sub}</span>}
     </div>
   );
 }
@@ -118,51 +77,41 @@ function Profile({ p }) {
         {p.excluded && <Tag tone="red">통계 제외 계정</Tag>}
         {p.app_deleted && <Tag tone="gray">앱 삭제 추정</Tag>}
       </div>
+
+      {/* 주요 날짜·정보 */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
-        <KV label="가입">{dt(p.created_at)}</KV>
+        <KV label="가입일">{dt(p.created_at)}</KV>
         <KV label="최근 접속">{dt(p.last_logged_at)}</KV>
-        <KV label="마지막 사용일">{p.last_active || '—'}</KV>
+        <KV label="마지막 학습일">{p.last_active || '—'}</KV>
         <KV label="플랫폼·앱 버전">{PLATFORM_LABEL[p.platform] || p.platform}{p.app_version ? ` ${p.app_version}` : ''}</KV>
         <KV label="로그인">{LOGIN_LABEL[p.login] || p.login}</KV>
         <KV label="학습 언어">{LANG_LABEL[p.learning_lang] || p.learning_lang}{p.multi_lang_enabled ? ' (다국어 켬)' : ''}</KV>
-        <KV label="사용 일수 / 학습 일수">{fmt(p.active_days)}일 / {fmt(p.study_days)}일</KV>
-        <KV label="하루 새 씨앗">{fmt(p.daily_new_limit)}개</KV>
-        {(p.source_channel || p.learning_goal) && (
-          <KV label="가입 경로·목표">{p.source_channel || '—'} · {p.learning_goal || '—'}</KV>
-        )}
       </div>
-      <div className="mt-4 mb-1.5 text-xs font-semibold text-layout-gray-400">창고</div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <ArtTile art={<Img src={ART.gem} size={40} />} label="보석" count={fmt(p.gem_cnt)} color="var(--primary-main-600)" />
-        {Object.keys(ITEM_LABEL).map((k) => {
-          const n = p.items?.[k] ?? 0;
-          return (
-            <ArtTile key={k} art={<Img src={ITEM_ART[k]} size={42} />} label={ITEM_LABEL[k]} count={`${fmt(n)}개`} dim={!n} title={ITEM_DESC[k]} />
-          );
-        })}
+
+      {/* 핵심 수치 */}
+      <div className="mt-4 grid grid-cols-4 gap-2">
+        <StatBox label="사용 일수" value={fmt(p.active_days)} sub="일" />
+        <StatBox label="학습 일수" value={fmt(p.study_days)} sub="일" />
+        <StatBox label="연속 학습" value={fmt(p.streak_current)} sub={`최고 ${fmt(p.streak_best)}일`} accent="text-secondary-yellow-600" />
+        <StatBox label="보석" value={fmt(p.gem_cnt)} sub="개" accent="text-primary-main-600" />
+      </div>
+
+      <div className="mt-2.5 text-[11px] text-layout-gray-300">
+        하루 새 씨앗 {fmt(p.daily_new_limit)}개 · 시간대 {p.timezone}
       </div>
     </Section>
   );
 }
 
-function FarmSummary({ farm, languages }) {
+function WordSummary({ words, languages }) {
   const [lang, setLang] = useState(languages[0]);
-  const f = farm[lang] || farm[languages[0]];
-  if (!f) return null;
-  const stageCounts = {
-    unplanted: f.seed_detail?.unplanted || 0,
-    seed: f.seed_detail?.planted || 0,
-    sprout: f.counts?.sprout || 0,
-    leaf: f.counts?.leaf || 0,
-    carrot: Math.max(0, (f.counts?.carrot || 0) - (f.counts?.golden || 0)),
-    golden: f.counts?.golden || 0,
-  };
-  const total = Object.values(stageCounts).reduce((a, b) => a + b, 0);
-  const healths = HEALTHS.filter((h) => h.key !== 'golden');
+  const w = words.by_lang?.[lang] || {};
+  const books = words.books || [];
+  const langBooks = books.filter((b) => b.language === lang || languages.length === 1);
+
   return (
     <Section
-      title="전체 암기 상태"
-      desc="앱 홈과 같은 집계(글자 밭 제외). 건강 상태는 밭에 심긴 작물만 센다."
+      title="단어 현황"
       right={languages.length > 1 && (
         <div className="flex gap-1">
           {languages.map((l) => (
@@ -173,151 +122,36 @@ function FarmSummary({ farm, languages }) {
         </div>
       )}
     >
-      <div className="mb-3 flex items-center gap-3 rounded-[14px] border border-layout-gray-100 bg-[linear-gradient(165deg,#FBF1DE_0%,#FFFFFF_70%)] px-3.5 py-3">
-        <Img src={ART.care} size={40} />
-        <div className="min-w-0 flex-1">
-          <div className="text-[11.5px] font-semibold text-layout-gray-400">오늘 돌볼 작물</div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-[24px] font-extrabold leading-none tabular-nums tracking-[-0.04em] text-layout-black">{fmt(f.today?.care_due_cnt)}</span>
-            <span className="text-xs font-bold text-layout-gray-400">개 · 남은 {fmt(f.today?.care_left_cnt)}개</span>
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-[11.5px] font-semibold text-layout-gray-400">전체 단어</div>
-          <div className="text-[18px] font-extrabold tabular-nums text-layout-black">{fmt(total)}</div>
-        </div>
+      <div className="grid grid-cols-3 gap-2 mb-4">
+        <StatBox label="전체 단어" value={fmt(w.total)} sub="개" />
+        <StatBox label="오늘 복습" value={fmt(w.care_due_cnt)} sub="개 예정" />
+        <StatBox label="남은 복습" value={fmt(w.care_left_cnt)} sub="개" />
       </div>
 
-      <div className="mb-1.5 text-xs font-semibold text-layout-gray-400">작물 단계</div>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {STAGES.map((s) => (
-          <ArtTile
-            key={s.key}
-            art={<CropImage stage={s.key} size={40} alt={s.label} />}
-            label={s.label}
-            count={fmt(stageCounts[s.key])}
-            color={s.color}
-            dim={!stageCounts[s.key]}
-          />
-        ))}
-      </div>
-      <RatioBar defs={STAGES} counts={stageCounts} />
-
-      <div className="mb-1.5 mt-4 text-xs font-semibold text-layout-gray-400">건강 상태</div>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {healths.map((h) => (
-          <ArtTile
-            key={h.key}
-            art={<CropImage stage="carrot" variant={h.variant} size={40} alt={h.label} />}
-            label={h.label}
-            count={fmt(f.health?.[h.key] || 0)}
-            color={h.color}
-            dim={!f.health?.[h.key]}
-            ring={h.key === 'critical' ? h.color : null}
-          />
-        ))}
-      </div>
-      <RatioBar defs={healths} counts={f.health} />
-      {f.comeback && (
-        <p className="mt-2 text-xs text-layout-gray-400">
-          복귀 미션 진행 중 · {f.comeback.progress_days}/{f.comeback.required_days}일
-        </p>
+      {langBooks.length > 0 && (
+        <>
+          <div className="text-xs font-semibold text-layout-gray-400 mb-1.5">단어장 {langBooks.length}개</div>
+          <ul className="space-y-1">
+            {langBooks.map((b) => (
+              <li key={b.id} className="flex items-center gap-2 rounded-lg border border-layout-gray-100 bg-white px-3 py-2 text-sm">
+                {b.bookstore_id && <SealCheck size={14} weight="fill" className="shrink-0 text-secondary-blue-600" />}
+                <span className="min-w-0 flex-1 truncate font-medium text-layout-black">{b.name}</span>
+                {b.bookstore_id && <Tag tone="blue">서점</Tag>}
+                {b.language !== 'en' && <Tag tone="gray">{LANG_LABEL[b.language] || b.language}</Tag>}
+                <span className="shrink-0 tabular-nums text-layout-gray-400">{fmt(b.total)}단어</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {langBooks.length === 0 && (
+        <p className="text-sm text-layout-gray-300 text-center py-2">단어장이 없습니다.</p>
       )}
     </Section>
   );
 }
 
-/** 단어장 카드 단계 줄 — 앱 VocaBookCard: 미학습 | 씨앗·새싹·이파리·당근(+황금) */
-function BookStageRow({ stages }) {
-  const n = (k) => stages?.[k] || 0;
-  return (
-    <span className="mt-1.5 grid w-full min-w-0 grid-cols-[auto_1px_1fr] items-center gap-x-1.5">
-      <span className={`flex items-center gap-[2px] text-[11.5px] font-extrabold tracking-[-0.02em] text-layout-gray-400 ${n('unplanted') ? '' : 'opacity-30'}`}>
-        <CropImage stage="unplanted" size={22} alt="미학습" />{fmt(n('unplanted'))}
-      </span>
-      <span className="h-4 w-px bg-layout-gray-100" aria-hidden />
-      <span className="flex min-w-0 items-center justify-between">
-        {STAGES.slice(1).map((s) => (
-          <span
-            key={s.key}
-            title={s.label}
-            className={`flex items-center gap-[1px] whitespace-nowrap text-[11.5px] font-extrabold tracking-[-0.02em] ${n(s.key) ? '' : 'opacity-30'}`}
-            style={{ color: s.color }}
-          >
-            <CropImage stage={s.key} size={22} alt={s.label} />{fmt(n(s.key))}
-          </span>
-        ))}
-      </span>
-    </span>
-  );
-}
-
-/** 단어장 밭 썸네일 — 단어장 색 테두리(앱 bookRimColor) 위에 가장 많이 자란 작물 한 그루 */
-function BookThumb({ book }) {
-  const top = [...STAGES].reverse().find((s) => (book.stages?.[s.key] || 0) > 0);
-  const rim = book.color?.main || '#AAD97F';
-  return (
-    <span className="relative flex h-14 w-14 shrink-0 items-end justify-center overflow-hidden rounded-[12px] border-[3px] bg-[linear-gradient(180deg,#CEECB2_0%,#CEECB2_38%,#C69465_38%,#845A34_100%)]" style={{ borderColor: rim }}>
-      {top
-        ? <CropImage stage={top.key} size={44} alt={top.label} />
-        : <Img src={ART.seedPacket} size={36} className="mb-1 opacity-50" />}
-    </span>
-  );
-}
-
-function Books({ books }) {
-  const [open, setOpen] = useState(null);
-  return (
-    <Section title={`단어장 ${books.length}개`} desc="앱 단어장 탭 카드와 같은 그림. 카드를 누르면 건강 상태가 펼쳐진다.">
-      {books.length === 0 ? (
-        <p className="py-4 text-center text-sm text-layout-gray-300">단어장이 없습니다.</p>
-      ) : (
-        <ul className="space-y-2">
-          {books.map((b) => (
-            <li key={b.id}>
-              <button
-                type="button"
-                onClick={() => setOpen(open === b.id ? null : b.id)}
-                className={`flex w-full items-center gap-3 rounded-[12px] border bg-white p-3 text-left ${open === b.id ? 'border-primary-main-600' : 'border-layout-gray-100'}`}
-              >
-                <BookThumb book={b} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    {b.bookstore_id && <SealCheck size={14} weight="fill" className="shrink-0 text-secondary-blue-600" aria-label="서점 단어장" />}
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-[-0.03em] text-layout-black">{b.name}</span>
-                    {b.bookstore_id && <Tag tone="blue">서점</Tag>}
-                    {b.language !== 'en' && <Tag tone="gray">{LANG_LABEL[b.language] || b.language}</Tag>}
-                    <span className="shrink-0 text-xs text-layout-gray-400 tabular-nums">{fmt(b.total)}단어</span>
-                  </span>
-                  <BookStageRow stages={b.stages} />
-                </span>
-                {open === b.id ? <CaretDown size={14} className="shrink-0 text-layout-gray-300" /> : <CaretRight size={14} className="shrink-0 text-layout-gray-300" />}
-              </button>
-              {open === b.id && (
-                <div className="mt-1.5 rounded-[12px] bg-layout-gray-50 p-2.5">
-                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-                    {HEALTHS.map((h) => (
-                      <span key={h.key} className={`flex items-center gap-1 rounded-lg bg-white px-1.5 py-1 ${b.health?.[h.key] ? '' : 'opacity-35'}`}>
-                        <CropImage stage="carrot" variant={h.variant} size={24} alt={h.label} />
-                        <span className="min-w-0">
-                          <span className="block truncate text-[10.5px] text-layout-gray-400">{h.label}</span>
-                          <span className="block text-[13px] font-extrabold leading-tight tabular-nums" style={{ color: h.color }}>{fmt(b.health?.[h.key] || 0)}</span>
-                        </span>
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-2 text-[11px] text-layout-gray-300">만든 날 {dt(b.created_at)} · 수정 {dt(b.updated_at)}</div>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
-  );
-}
-
-// ── 농장 방문 달력 — 앱 StreakMonthCalendar 의 칸·띠를 정지 화면으로 ──
+// ── 연속 학습 달력 ──
 const CHIP = 24;
 const CAP_H = 30;
 const CELL_H = 52;
@@ -329,6 +163,10 @@ const shiftDay = (y, m, d, off) => {
   const t = new Date(y, m - 1, d + off);
   return ymd(t.getFullYear(), t.getMonth() + 1, t.getDate());
 };
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const Img = ({ src, size = 40, className = '' }) => (
+  <img src={src} alt="" draggable={false} className={`select-none object-contain ${className}`} style={{ width: size, height: size }} />
+);
 
 function MonthCalendar({ year, month, byDate, today, windowStart }) {
   const cells = useMemo(() => {
@@ -342,7 +180,7 @@ function MonthCalendar({ year, month, byDate, today, windowStart }) {
       if (day < 1 || day > days) { out.push(null); continue; }
       const date = ymd(year, month, day);
       const isFuture = date > today;
-      const outside = date < windowStart; // 조회 창 밖 — 모른다
+      const outside = date < windowStart;
       const state = isFuture || outside ? 'miss' : cellState(byDate[date]);
       const lit = STREAK_LIT.has(state);
       out.push({
@@ -398,7 +236,7 @@ function MonthCalendar({ year, month, byDate, today, windowStart }) {
                   else if (STREAK_LIT.has(c.state)) numClass = 'font-bold text-layout-black';
                   const i = c.info;
                   const tip = i
-                    ? `${c.date} · 맞힌 단어 ${i.correct_cnt ?? 0}개${i.daily_mission_complete ? ' · 오늘 할 일 모두' : ''}${i.protected ? ' · 보호권' : ''}${i.attended && !i.qualified ? ' · 학습했지만 기준 미달' : ''}`
+                    ? `${c.date} · 맞힌 단어 ${i.correct_cnt ?? 0}개${i.daily_mission_complete ? ' · 오늘 할 일 모두' : ''}${i.protected ? ' · 보호권' : ''}`
                     : c.date;
                   return (
                     <span key={c.date} title={tip} className="relative flex flex-col items-center" style={{ height: CELL_H }}>
@@ -420,6 +258,11 @@ function MonthCalendar({ year, month, byDate, today, windowStart }) {
   );
 }
 
+const SHIELD_REASON = {
+  WEEKLY_GRANT: '주간 지급', STREAK_REWARD: '연속 보상', GEM_PURCHASE: '보석 구매', SPENT: '사용',
+  MIGRATION: '전환 보상', ADMIN_ADJUST: '관리자 조정', EVENT: '이벤트', STAGE_REWARD: '성장 보상',
+};
+
 function Streak({ s }) {
   const [showLogs, setShowLogs] = useState(false);
   const calendar = s.calendar || [];
@@ -435,8 +278,7 @@ function Streak({ s }) {
   const required = s.required ?? 5;
 
   return (
-    <Section title="연속 학습 · 농장 방문 기록" desc={`앱 '농장 방문' 화면과 같은 데이터·그림. 날짜 기준 ${s.timezone}, 오늘 ${s.today}. 칸에 마우스를 올리면 그날 기록.`}>
-      {/* ① 연속 요약 — 앱 StreakRecordView */}
+    <Section title="연속 학습 · 농장 방문 기록" desc={`날짜 기준 ${s.timezone}, 오늘 ${s.today}. 칸에 마우스를 올리면 그날 기록.`}>
       <div className="rounded-[16px] border border-layout-gray-100 bg-[linear-gradient(165deg,var(--secondary-yellow-100)_0%,var(--layout-white)_62%)] p-3.5">
         <div className="flex items-center gap-3.5">
           <span className="relative flex h-14 w-14 shrink-0 items-end justify-center">
@@ -479,8 +321,6 @@ function Streak({ s }) {
           {s.next_milestone && <Tag tone="pink">다음 보상 {s.next_milestone.days}일 · {s.next_milestone.reward}</Tag>}
         </div>
       )}
-
-      {/* ② 월 달력 */}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {months.map(([y, m]) => (
           <MonthCalendar key={`${y}-${m}`} year={y} month={m} byDate={byDate} today={s.today} windowStart={windowStart} />
@@ -488,9 +328,8 @@ function Streak({ s }) {
       </div>
       <StreakChipLegend className="mt-3 px-0.5 text-[10.5px] font-semibold tracking-[-0.02em] text-layout-gray-300" />
       <p className="mt-1.5 px-0.5 text-[10.5px] text-layout-gray-300">
-        한 띠로 이어진 날은 연속이 끊기지 않은 날. 칸 아래 회색 점은 학습했지만 {required}개를 못 채운 날. 조회 기간 밖은 옅게 표시.
+        한 띠로 이어진 날은 연속이 끊기지 않은 날. 칸 아래 회색 점은 학습했지만 {required}개를 못 채운 날.
       </p>
-
       <div className="mt-3 border-t border-layout-gray-100 pt-3">
         <button type="button" onClick={() => setShowLogs((v) => !v)} className="flex items-center gap-1.5 text-xs font-medium text-layout-gray-500 hover:text-layout-black">
           <Img src={ART.shield} size={16} /> 보호권 지급·사용 이력 {s.shield_logs?.length || 0}건 {showLogs ? '접기' : '보기'}
@@ -516,69 +355,6 @@ function Streak({ s }) {
   );
 }
 
-const shortGoal = (text) => String(text || '').replace(/\s*달성$/, '');
-
-function Achievements({ list }) {
-  const doneCnt = list.filter((a) => a.level > 0).length;
-  return (
-    <Section title="업적" desc={`앱 마이페이지 '나의 업적'과 같은 메달. 테두리 = 달성 레벨 / 최고 레벨. ${doneCnt}/${list.length} 시작`}>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {list.map((a) => {
-          const ip = a.in_progress;
-          const isMax = a.max_level > 0 && a.level >= a.max_level;
-          const next = a.levels.find((l) => l.level === a.level + 1);
-          const tier = achievementTier(a.level);
-          return (
-            <li key={a.type} className="flex flex-col items-center rounded-[14px] bg-layout-gray-50 px-1.5 pb-3 pt-3.5">
-              <AchievementMedal type={a.type} level={a.level} ratio={a.max_level ? a.level / a.max_level : 0} isMax={isMax} size={66} />
-              <span className={`mt-3.5 text-[12.5px] font-extrabold tracking-[-0.03em] ${a.level > 0 ? 'text-layout-black' : 'text-layout-gray-300'}`}>
-                {a.type}
-              </span>
-              <span className="text-[10px] text-layout-gray-300">{a.level > 0 ? `${tier.label} · ${a.level}/${a.max_level}레벨` : `0/${a.max_level}레벨`}</span>
-              <span className="mt-1 min-h-[29px] text-center text-[10px] font-semibold leading-[1.45] tracking-[-0.03em] text-layout-gray-400 [word-break:keep-all]">
-                {isMax ? <span className="text-secondary-purple-500">모두 달성</span> : next ? (
-                  <span className="line-clamp-2">
-                    <span className="mr-[3px] font-extrabold text-primary-main-600">{a.level === 0 ? '첫 목표' : '다음'}</span>
-                    {shortGoal(next.goal)}
-                  </span>
-                ) : null}
-              </span>
-              {!isMax && (
-                <span className="mt-1 flex w-full items-center gap-1 px-1">
-                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-layout-gray-100">
-                    <span className="block h-full rounded-full bg-[linear-gradient(90deg,var(--secondary-yellow-400),var(--secondary-yellow-600))]" style={{ width: `${ip ? Math.min(100, (ip.current / ip.target) * 100) : 0}%` }} />
-                  </span>
-                  <span className="shrink-0 text-[10px] tabular-nums text-layout-gray-400">{ip ? `${ip.current}/${ip.target}` : `0/${next?.target_value ?? '—'}`}</span>
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
-  );
-}
-
-/** 학습 기록 한 줄의 문제 유형 칩 — 앱 테스트 설정 타일 그림 */
-function QuestionTypeChips({ types, lang }) {
-  if (!types?.length) return null;
-  return (
-    <span className="mt-1 flex flex-wrap gap-1">
-      {types.map((t) => {
-        const { label, Glyph } = questionTypeOf(t.type);
-        return (
-          <span key={t.type} title={`${label} ${t.correct}/${t.count} 정답`} className="flex items-center gap-1 rounded-full border border-layout-gray-100 bg-white py-[1px] pl-[3px] pr-2 text-[10.5px] text-layout-gray-500">
-            <Glyph size={18} lang={lang} className="text-layout-gray-400" />
-            {label}
-            <b className="font-semibold tabular-nums text-layout-black">{t.correct}/{t.count}</b>
-          </span>
-        );
-      })}
-    </span>
-  );
-}
-
-// 날짜별 학습 기록 — 최근순, 아래로 내리면 다음 페이지
 function History({ userId, total, handleErr, lang }) {
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(0);
@@ -587,7 +363,7 @@ function History({ userId, total, handleErr, lang }) {
   const [includeEmpty, setIncludeEmpty] = useState(false);
   const sentinel = useRef(null);
   const busy = useRef(false);
-  const gen = useRef(0); // 사용자·필터가 바뀌면 올려서, 늦게 도착한 이전 응답을 버린다
+  const gen = useRef(0);
 
   const loadMore = useCallback(async (reset = false) => {
     if (busy.current) return;
@@ -607,27 +383,16 @@ function History({ userId, total, handleErr, lang }) {
       handleErr(e, '학습 기록을 불러오지 못했습니다.');
       setHasMore(false);
     } finally {
-      if (my === gen.current) {
-        busy.current = false;
-        setLoading(false);
-      }
+      if (my === gen.current) { busy.current = false; setLoading(false); }
     }
   }, [userId, page, includeEmpty, handleErr]);
 
-  // 사용자·필터가 바뀌면 처음부터
-  useEffect(() => {
-    gen.current += 1;
-    busy.current = false;
-    setItems([]); setPage(0); setHasMore(true); setLoading(false);
-  }, [userId, includeEmpty]);
+  useEffect(() => { gen.current += 1; busy.current = false; setItems([]); setPage(0); setHasMore(true); setLoading(false); }, [userId, includeEmpty]);
   useEffect(() => { if (page === 0 && hasMore && !busy.current) loadMore(true); }, [page, hasMore, loadMore]);
-
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return undefined;
-    const io = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && hasMore && page > 0) loadMore();
-    }, { rootMargin: '200px' });
+    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting && hasMore && page > 0) loadMore(); }, { rootMargin: '200px' });
     io.observe(el);
     return () => io.disconnect();
   }, [hasMore, page, loadMore]);
@@ -645,7 +410,7 @@ function History({ userId, total, handleErr, lang }) {
   return (
     <Section
       title="날짜별 학습 기록"
-      desc={`학습 세션 전체 ${fmt(total)}건 · 최근순. 문제 수·정답률은 실제 답안 기록 기준, 시간은 시작~마지막 답안(또는 종료). 칩은 앱 문제 유형 그림·이름별 정답/문항.`}
+      desc={`전체 ${fmt(total)}건 · 최근순`}
       right={(
         <label className="flex items-center gap-1 text-[11px] text-layout-gray-400">
           <input type="checkbox" checked={includeEmpty} onChange={(e) => setIncludeEmpty(e.target.checked)} />
@@ -668,21 +433,14 @@ function History({ userId, total, handleErr, lang }) {
               </div>
               <ul className="divide-y divide-layout-gray-50">
                 {g.rows.map((r) => (
-                  <li key={r.id} className="flex items-start gap-2.5 py-2 text-xs text-layout-gray-500">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-layout-gray-50">
-                      <img src={testTypeArt(r.test_type)} alt="" draggable={false} className="h-6 w-6 select-none object-contain" />
-                    </span>
+                  <li key={r.id} className="flex items-center gap-2.5 py-2 text-xs text-layout-gray-500">
+                    <span className="shrink-0 w-16 tabular-nums text-layout-gray-300">{dt(r.started_at).slice(11)}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-baseline gap-x-1.5">
-                        <span className="tabular-nums text-layout-gray-300">{dt(r.started_at).slice(11)}</span>
-                        <span className="font-semibold text-layout-black">{TEST_TYPE_LABEL[r.test_type] || r.test_type}</span>
-                        {!r.finished && <span className="text-secondary-yellow-600">중단</span>}
-                        {r.book_cnt > 0 && <span className="text-layout-gray-300">단어장 {r.book_cnt}개</span>}
-                      </span>
-                      <QuestionTypeChips types={r.question_types} lang={lang} />
+                      <span className="font-semibold text-layout-black">{TEST_TYPE_LABEL[r.test_type] || r.test_type}</span>
+                      {!r.finished && <span className="ml-1.5 text-secondary-yellow-600">중단</span>}
                     </span>
                     <span className="shrink-0 text-right tabular-nums">
-                      <span className="block font-semibold text-layout-black">{r.correct_count}/{r.question_count}문제 · {r.accuracy == null ? '—' : `${Math.round(r.accuracy)}%`}</span>
+                      <span className="font-semibold text-layout-black">{r.correct_count}/{r.question_count}문제 · {r.accuracy == null ? '—' : `${Math.round(r.accuracy)}%`}</span>
                       <span className="block text-layout-gray-400">{dur(r.duration_sec)}</span>
                     </span>
                   </li>
@@ -701,9 +459,6 @@ function History({ userId, total, handleErr, lang }) {
   );
 }
 
-/**
- * props: userId(null 이면 닫힘), title(목록의 이메일), onClose(), onAuthError(), toast
- */
 export default function UserDetailDrawer({ userId, title, onClose, onAuthError, toast }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -717,9 +472,7 @@ export default function UserDetailDrawer({ userId, title, onClose, onAuthError, 
   useEffect(() => {
     if (!userId) return undefined;
     let alive = true;
-    setLoading(true);
-    setError(null);
-    setData(null);
+    setLoading(true); setError(null); setData(null);
     getUserDetail(userId)
       .then((res) => { if (alive) setData(res?.data || null); })
       .catch((e) => {
@@ -740,10 +493,8 @@ export default function UserDetailDrawer({ userId, title, onClose, onAuthError, 
       {data && (
         <>
           <Profile p={data.profile} />
-          <FarmSummary farm={data.farm} languages={data.languages} />
-          <Books books={data.books} />
+          <WordSummary words={data.words} languages={data.languages} />
           <Streak s={data.streak} />
-          <Achievements list={data.achievements} />
           <History userId={userId} total={data.sessions_total} handleErr={handleErr} lang={data.profile?.learning_lang} />
         </>
       )}
