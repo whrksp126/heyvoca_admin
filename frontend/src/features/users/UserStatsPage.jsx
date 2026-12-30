@@ -112,7 +112,6 @@ export default function UserStatsPage({ onAuthError }) {
             <Stat label="이탈" value={fmt(t.churned)} sub={`실사용자의 ${pct(t.churn_rate)}`} help="실사용자 중 최근 14일 사용 없음" />
             <Stat label="탈퇴 / 앱 삭제 추정" value={`${fmt(t.period_withdrawals)} / ${fmt(t.app_deleted)}`} sub="탈퇴는 기간 합계, 앱 삭제는 현재"
               help="앱 삭제 추정: 푸시 토큰이 무효로 판정돼 지워졌고 그 뒤 접속이 없는 계정" />
-            <Stat label="온보딩 완료율" value={pct(t.onboarded_rate)} sub={`기간 가입자 중 ${fmt(t.onboarded)}명`} />
           </div>
 
           <div className="grid lg:grid-cols-2 gap-3">

@@ -23,7 +23,7 @@ const LANG_LABEL = { en: '영어', ja: '일본어' };
 const TEST_TYPE_LABEL = {
   plant: '새 씨앗 심기', quick: '농장 돌보기', recommend: '추천 학습', chat: '채팅 학습',
   test: '단어장 테스트', exam: '자유 설정 테스트', today: '오늘의 학습', study: '집중 반복 학습',
-  pick: '밭 골라 돌보기', script: '글자 학습', placement: '수준 측정(온보딩)', rotten: '썩은 단어 살리기',
+  pick: '밭 골라 돌보기', script: '글자 학습', placement: '수준 측정', rotten: '썩은 단어 살리기',
 };
 // 세션 종류 그림 — 심기는 씨앗 봉투, 듣기 학습은 물 주는 마스코트, 나머지 돌보기는 물뿌리개(앱 IconCare)
 const testTypeArt = (t) => (t === 'plant' || t === 'placement' ? ART.seedPacket : t === 'study' ? ART.mascotWatering : ART.care);
@@ -116,7 +116,6 @@ function Profile({ p }) {
         {p.excluded && <Tag tone="red">통계 제외 계정</Tag>}
         {p.churned && <Tag tone="yellow">이탈</Tag>}
         {p.app_deleted && <Tag tone="gray">앱 삭제 추정</Tag>}
-        {!p.onboarded && <Tag tone="gray">온보딩 미완료</Tag>}
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
         <KV label="가입">{dt(p.created_at)}</KV>
@@ -675,7 +674,6 @@ function History({ userId, total, handleErr, lang }) {
                       <span className="flex flex-wrap items-baseline gap-x-1.5">
                         <span className="tabular-nums text-layout-gray-300">{dt(r.started_at).slice(11)}</span>
                         <span className="font-semibold text-layout-black">{TEST_TYPE_LABEL[r.test_type] || r.test_type}</span>
-                        {r.is_onboarding && <span className="text-layout-gray-300">온보딩</span>}
                         {!r.finished && <span className="text-secondary-yellow-600">중단</span>}
                         {r.book_cnt > 0 && <span className="text-layout-gray-300">단어장 {r.book_cnt}개</span>}
                       </span>
