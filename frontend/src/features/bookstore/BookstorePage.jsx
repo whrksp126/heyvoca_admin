@@ -1,7 +1,6 @@
-// 북스토어 관리 페이지 — 실서비스 카드 UI(정사각형) + 클라이언트 무한 스크롤.
-// T3 목록 / T4 생성 / T5 수정 / T6 삭제 / T7 색상 팔레트.
+// 북스토어 관리 — 1.2.0 앱 상점 카드 디자인 그대로 재현.
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Plus, Trash } from '@phosphor-icons/react';
+import { Trash } from '@phosphor-icons/react';
 import { Button, Spinner } from '@/components/ui/primitives';
 import { ConfirmModal } from '@/components/ui/overlays';
 import { listBookstores, getCategories, deleteBookstore } from '@/lib/endpoints';
@@ -9,15 +8,71 @@ import { ApiError } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import { useInfiniteList } from '@/lib/useInfiniteList';
 import { getList, setList } from '@/lib/listCache';
-import { parseColor } from '../vocaBooks/helpers';
 import BookstoreFormModal from './BookstoreFormModal';
-import gemImg from '@/assets/gem.png';
+
+// 앱과 동일한 커버 이미지 (카테고리 키 → 파일)
+import bkBasic from '@/assets/app/shop/bk_basic.webp';
+import bkBiz from '@/assets/app/shop/bk_biz.webp';
+import bkDaily from '@/assets/app/shop/bk_daily.webp';
+import bkEdu from '@/assets/app/shop/bk_edu.webp';
+import bkExam from '@/assets/app/shop/bk_exam.webp';
+import bkFood from '@/assets/app/shop/bk_food.webp';
+import bkJlpt from '@/assets/app/shop/bk_jlpt.webp';
+import bkMedical from '@/assets/app/shop/bk_medical.webp';
+import bkSuneung from '@/assets/app/shop/bk_suneung.webp';
+import bkTheme from '@/assets/app/shop/bk_theme.webp';
+import bkToeic from '@/assets/app/shop/bk_toeic.webp';
+import bkTravel from '@/assets/app/shop/bk_travel.webp';
+import gemImg from '@/assets/app/icon-gem.png';
+
+const COVER_MAP = {
+  basic: bkBasic, biz: bkBiz, daily: bkDaily, edu: bkEdu,
+  exam: bkExam, food: bkFood, jlpt: bkJlpt, medical: bkMedical,
+  suneung: bkSuneung, theme: bkTheme, toeic: bkToeic, travel: bkTravel,
+};
+
+// 카테고리 이름으로 커버를 추측 (정확히 맞는 key 없으면 theme으로)
+function guessCover(categoryName, language) {
+  if (!categoryName) return language === 'ja' ? bkJlpt : bkTheme;
+  const lower = (categoryName || '').toLowerCase();
+  if (lower.includes('toeic') || lower.includes('토익')) return bkToeic;
+  if (lower.includes('jlpt') || lower.includes('일본')) return bkJlpt;
+  if (lower.includes('수능') || lower.includes('수험')) return bkSuneung;
+  if (lower.includes('비즈') || lower.includes('biz') || lower.includes('비지')) return bkBiz;
+  if (lower.includes('의') || lower.includes('medical')) return bkMedical;
+  if (lower.includes('음식') || lower.includes('food')) return bkFood;
+  if (lower.includes('여행') || lower.includes('travel')) return bkTravel;
+  if (lower.includes('교육') || lower.includes('edu') || lower.includes('어린이') || lower.includes('초등')) return bkEdu;
+  if (lower.includes('일상') || lower.includes('daily')) return bkDaily;
+  if (lower.includes('시험') || lower.includes('exam') || lower.includes('수험')) return bkExam;
+  if (lower.includes('기초') || lower.includes('basic')) return bkBasic;
+  return language === 'ja' ? bkJlpt : bkTheme;
+}
 
 const CACHE_KEY = 'bookstore';
-const PAGE_SIZE = 24; // 클라이언트 무한 스크롤 한 번에 노출할 카드 수
+const PAGE_SIZE = 24;
 
-// 색상 기본값 (color 없을 때 회색)
-const DEFAULT_COLOR = { main: '#9ca3af', sub: '#e5e7eb', background: '#f3f4f6' };
+// 앱 상점 카드 색상 톤 (ShopPage.jsx TONE 그대로)
+const TONE = {
+  toeic:   { face: '#FFF6DE', edge: '#EBCB86', base: '#F3DDA9', tag: '#F0A43A' },
+  jlpt:    { face: '#F1ECFB', edge: '#C6B6E8', base: '#DCD1F2', tag: '#8E72D0' },
+  exam:    { face: '#FDEAEC', edge: '#EDB3BA', base: '#F5CDD2', tag: '#E26D7C' },
+  suneung: { face: '#FDEAEC', edge: '#EDB3BA', base: '#F5CDD2', tag: '#E26D7C' },
+  biz:     { face: '#E7F6EE', edge: '#A9D6BC', base: '#C7E7D4', tag: '#55B07F' },
+  default: { face: '#FFFBF0', edge: '#CDB89C', base: '#EEDDC2', tag: '#C99A5E' },
+  ja:      { face: '#F1ECFB', edge: '#C6B6E8', base: '#DCD1F2', tag: '#8E72D0' },
+};
+
+function getTone(categoryName, language) {
+  if (language === 'ja') return TONE.ja;
+  const lower = (categoryName || '').toLowerCase();
+  if (lower.includes('toeic') || lower.includes('토익')) return TONE.toeic;
+  if (lower.includes('jlpt')) return TONE.jlpt;
+  if (lower.includes('수능')) return TONE.suneung;
+  if (lower.includes('시험') || lower.includes('exam')) return TONE.exam;
+  if (lower.includes('비즈') || lower.includes('biz')) return TONE.biz;
+  return TONE.default;
+}
 
 export default function BookstorePage({ onAuthError }) {
   const toast = useToast();
@@ -33,8 +88,6 @@ export default function BookstorePage({ onAuthError }) {
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // 전체 목록을 한 번만 가져와 클라이언트에서 페이지 단위로 잘라 보여준다.
-  // 탭 복귀 시 캐시에 저장해 둔 전체 목록을 복원.
   const fullRef = useRef(getList(CACHE_KEY)?.full || null);
 
   const handleError = useCallback((err, fallback) => {
@@ -68,24 +121,24 @@ export default function BookstorePage({ onAuthError }) {
     scrollRef,
   });
 
-  // 클라이언트 슬라이스 방식이라 page 누적이 곧 노출 개수.
-  // replaceItems 는 삭제 후 즉시 반영용.
-
   const categoryLabel = useMemo(() => {
     const map = new Map();
     categories.forEach((c) => map.set(String(c.id), c.category));
     return map;
   }, [categories]);
 
+  const total = (fullRef.current || []).length;
+  const enCount = (fullRef.current || []).filter((b) => b.language !== 'ja').length;
+  const jaCount = (fullRef.current || []).filter((b) => b.language === 'ja').length;
+
   const LANG_FILTERS = [
-    { value: 'all', label: `전체 ${(fullRef.current || []).length}개` },
-    { value: 'en', label: `영어 ${(fullRef.current || []).filter((b) => b.language !== 'ja').length}개` },
-    { value: 'ja', label: `일본어 ${(fullRef.current || []).filter((b) => b.language === 'ja').length}개` },
+    { value: 'all', label: `전체 ${total}개` },
+    { value: 'en', label: `영어 ${enCount}개` },
+    { value: 'ja', label: `일본어 ${jaCount}개` },
   ];
 
   const openCreate = () => { setFormMode('create'); setEditing(null); setFormOpen(true); };
   const openEdit = (b) => { setFormMode('edit'); setEditing(b); setFormOpen(true); };
-
   const onSaved = () => { setFormOpen(false); setEditing(null); fullRef.current = null; reload(); };
 
   const confirmDelete = async () => {
@@ -93,10 +146,9 @@ export default function BookstorePage({ onAuthError }) {
     setDeleting(true);
     try {
       const res = await deleteBookstore(confirmTarget.id);
-      toast.success(res?.message || '북스토어가 삭제되었습니다.');
+      toast.success(res?.message || '삭제되었습니다.');
       const removedId = confirmTarget.id;
       setConfirmTarget(null);
-      // 전체 캐시에서도 제거 후 화면 즉시 반영
       if (fullRef.current) {
         fullRef.current = fullRef.current.filter((b) => b.id !== removedId);
         setList(CACHE_KEY, { full: fullRef.current });
@@ -138,7 +190,7 @@ export default function BookstorePage({ onAuthError }) {
       </header>
 
       {initialLoading ? (
-        <Spinner label="북스토어 불러오는 중…" />
+        <Spinner label="불러오는 중…" />
       ) : error && bookstores.length === 0 ? (
         <div className="py-12 text-center space-y-3">
           <p className="text-sm text-status-error-600">{error}</p>
@@ -146,70 +198,94 @@ export default function BookstorePage({ onAuthError }) {
         </div>
       ) : bookstores.length === 0 ? (
         <div className="bg-white border border-layout-gray-100 rounded-xl p-10 text-center text-sm text-layout-gray-300">
-          등록된 북스토어가 없습니다.
+          등록된 상품이 없습니다.
         </div>
       ) : (
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto thin-scroll -mx-1 px-1">
-          {/* 카드 그리드 (실서비스 디자인) */}
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-[15px]">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {bookstores.map((b) => {
-              const color = parseColor(b.color) || DEFAULT_COLOR;
               const cat = categoryOf(b);
+              const tone = getTone(cat, b.language);
+              const cover = guessCover(cat, b.language);
               const hidden = b.hide !== 'N';
+              const wordCount = b.word_count || 0;
+
               return (
                 <li
                   key={b.id}
-                  style={{ backgroundColor: color.background }}
                   onClick={() => openEdit(b)}
-                  className="group relative flex flex-col justify-between aspect-square p-[20px] rounded-[12px] shadow-sm cursor-pointer transition-transform hover:scale-[1.03]"
+                  className="group relative cursor-pointer select-none"
+                  style={{ marginTop: 10 }}
                 >
-                  {/* 삭제 버튼 (hover 시 노출) */}
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); setConfirmTarget(b); }}
-                    className="absolute top-2 right-2 z-10 hidden group-hover:flex items-center justify-center w-7 h-7 rounded-full bg-white/80 text-status-error-600 hover:bg-white shadow-sm"
-                    title="삭제"
+                  {/* 앱과 동일한 카드 두께 효과 */}
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-0 bottom-0 rounded-[18px]"
+                    style={{ top: 4, background: tone.base, border: `2px solid ${tone.edge}` }}
+                  />
+                  {/* 카드 본체 */}
+                  <span
+                    className="relative flex items-center gap-3 overflow-hidden rounded-[18px] transition-transform duration-75 group-hover:-translate-y-[2px] group-active:translate-y-[2px]"
+                    style={{ marginBottom: 4, padding: '10px 14px 10px 12px', background: tone.face, border: `2px solid ${tone.edge}`, minHeight: 88 }}
                   >
-                    <Trash size={15} weight="bold" />
-                  </button>
-
-                  <div className="flex flex-col gap-[5px] min-w-0">
-                    <div className="flex items-center gap-1 flex-wrap">
-                      {cat && (
-                        <span
-                          style={{ backgroundColor: color.main }}
-                          className="inline-flex items-center px-[8px] py-[3px] rounded-full text-[10px] font-bold text-white truncate max-w-full"
-                        >
-                          {cat}
-                        </span>
-                      )}
-                      {b.language === 'ja' && (
-                        <span className="inline-flex items-center px-[6px] py-[2px] rounded-full text-[10px] font-bold bg-layout-gray-200 text-layout-gray-500">일본어</span>
-                      )}
-                    </div>
-                    <h2 className="font-bold text-[16px] text-layout-black break-keep line-clamp-2">{b.name}</h2>
-                    {hidden && (
-                      <span className="text-[11px] font-medium text-layout-gray-400">비공개</span>
-                    )}
-                  </div>
-
-                  <div className="flex items-end justify-between">
-                    <span className="flex items-center gap-[3px] text-[14px] font-semibold text-layout-black">
-                      <img src={gemImg} alt="보석" className="w-[17px] h-[15px] object-contain" /> {b.gem ?? 0}
+                    {/* 커버 이미지 */}
+                    <span className="shrink-0 flex items-center justify-center" style={{ width: 56, height: 60 }}>
+                      <img src={cover} alt="" draggable={false} className="w-[50px] object-contain select-none pointer-events-none" />
                     </span>
-                    <div
-                      style={{ color: color.main, backgroundColor: color.sub }}
-                      className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-[16px]"
+
+                    {/* 텍스트 */}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-[15.5px] font-bold text-layout-black leading-tight">{b.name}</span>
+                      <span className="mt-[3px] text-[11.5px] text-layout-gray-400 font-medium">
+                        총 {wordCount > 0 ? `${wordCount.toLocaleString()}단어` : '—'}
+                        {hidden && <span className="ml-2 text-status-error-500">비공개</span>}
+                      </span>
+                      <span className="mt-[7px] flex items-center justify-between">
+                        {/* 보석 가격 */}
+                        <span className="flex items-center gap-[3px] text-[16px] font-semibold text-layout-black">
+                          <img src={gemImg} alt="보석" className="w-[18px] h-[16px] object-contain" />
+                          {b.gem ?? 0}
+                        </span>
+                        {/* 언어 태그 */}
+                        {b.language === 'ja' && (
+                          <span className="text-[10.5px] font-bold px-2 py-[2px] rounded-full text-white" style={{ background: tone.tag }}>
+                            일본어
+                          </span>
+                        )}
+                      </span>
+                    </span>
+
+                    {/* 삭제 버튼 (hover) */}
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setConfirmTarget(b); }}
+                      className="absolute top-2 right-2 z-10 hidden group-hover:flex items-center justify-center w-7 h-7 rounded-full bg-white/90 text-status-error-600 hover:bg-white shadow-sm"
+                      title="삭제"
                     >
-                      <Plus weight="bold" />
-                    </div>
-                  </div>
+                      <Trash size={15} weight="bold" />
+                    </button>
+                  </span>
+
+                  {/* 카테고리 리본 태그 (앱과 동일하게 카드 왼쪽 위에 걸침) */}
+                  {cat && cat !== '-' && (
+                    <span
+                      className="absolute flex items-center z-10"
+                      style={{
+                        left: 14, top: -10, height: 22, padding: '0 10px',
+                        borderRadius: '8px 8px 8px 3px',
+                        background: tone.tag,
+                        boxShadow: '0 2px 0 rgba(90,58,46,.18)',
+                        fontSize: 12.5, color: '#fff', fontWeight: 700,
+                      }}
+                    >
+                      {cat}
+                    </span>
+                  )}
                 </li>
               );
             })}
           </ul>
 
-          {/* 클라이언트 무한 스크롤 sentinel */}
           <div ref={sentinelRef} className="h-1" />
           {loading && bookstores.length > 0 && (
             <div className="py-3 text-center text-xs text-layout-gray-300">더 불러오는 중…</div>
@@ -229,7 +305,7 @@ export default function BookstorePage({ onAuthError }) {
 
       <ConfirmModal
         open={!!confirmTarget}
-        title="북스토어 삭제"
+        title="상품 삭제"
         message={confirmTarget
           ? `"${confirmTarget.name}" 을(를) 삭제하시겠습니까?\n유저가 사용 중이면 삭제 대신 숨김 처리됩니다.`
           : ''}
