@@ -17,6 +17,8 @@ const PLATFORM_LABEL = { ios: 'iOS', android: 'Android', web: '웹', unknown: '�
 const LOGIN_LABEL = { google: 'Google', apple: 'Apple', other: '기타' };
 const REAL_LABEL = { real: '실사용자', pending: '판정 대기', no: '미전환' };
 const REAL_TONE = { real: 'green', pending: 'yellow', no: 'gray' };
+const ACTIVITY_LABEL = { active: '활성', at_risk: '잠재 이탈', churned: '이탈' };
+const ACTIVITY_TONE = { active: 'green', at_risk: 'yellow', churned: 'red' };
 
 const fmt = (n) => (typeof n === 'number' ? n.toLocaleString() : '—');
 const pct = (n) => (n == null ? '—' : `${n}%`);
@@ -80,7 +82,7 @@ export default function UserStatsPage({ onAuthError }) {
         <div>
           <h2 className="text-xl font-bold text-layout-black">유저 관리</h2>
           <p className="text-sm text-layout-gray-300 mt-0.5">
-            관리자 제외 {fmt(t.excluded)}명을 뺀 집계. 접속 기록은 {data?.activity_tracking_since || '2026-11-10'}부터, 그 전은 학습한 날로 추정합니다.
+            관리자 제외 {fmt(t.excluded)}명을 뺀 집계. 실사용자 = 가입 7일 내 단어를 학습한 날이 2일 이상.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -109,7 +111,9 @@ export default function UserStatsPage({ onAuthError }) {
             <Stat label="실사용자" value={fmt(t.real)} sub={`판정 대기 ${fmt(t.pending)} · 미전환 ${fmt(t.not_real)}`}
               help="가입 후 7일 안에 서로 다른 2일 이상 사용한 계정" />
             <Stat label="DAU / WAU / MAU" value={`${fmt(t.dau)} / ${fmt(t.wau)} / ${fmt(t.mau)}`} sub="오늘 · 최근 7일 · 최근 30일" />
-            <Stat label="이탈" value={fmt(t.churned)} sub={`실사용자의 ${pct(t.churn_rate)}`} help="실사용자 중 최근 14일 사용 없음" />
+            <Stat label="활성" value={fmt(t.active)} sub="실사용자 중 최근 7일 이내 사용" />
+            <Stat label="잠재 이탈" value={fmt(t.at_risk)} sub="실사용자 중 7~30일 사용 없음" />
+            <Stat label="이탈" value={fmt(t.churned)} sub={`실사용자의 ${pct(t.churn_rate)} · 30일+ 사용 없음`} />
             <Stat label="탈퇴 / 앱 삭제 추정" value={`${fmt(t.period_withdrawals)} / ${fmt(t.app_deleted)}`} sub="탈퇴는 기간 합계, 앱 삭제는 현재"
               help="앱 삭제 추정: 푸시 토큰이 무효로 판정돼 지워졌고 그 뒤 접속이 없는 계정" />
           </div>
@@ -296,7 +300,7 @@ function UserTable({ handleErr, onAuthError, toast }) {
                     <div className="truncate font-medium text-layout-black">{u.email}</div>
                     <div className="text-[11px] text-layout-gray-300 truncate">
                       {u.name} · {LOGIN_LABEL[u.login] || u.login}
-                      {u.churned && ' · 이탈'}{u.app_deleted && ' · 앱 삭제 추정'}
+                      {u.app_deleted && ' · 앱 삭제 추정'}
                     </div>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-layout-gray-500">{u.signup_date}</td>
@@ -304,7 +308,14 @@ function UserTable({ handleErr, onAuthError, toast }) {
                   <td className="px-3 py-2 whitespace-nowrap text-layout-gray-500">
                     {PLATFORM_LABEL[u.platform] || u.platform}{u.app_version ? ` ${u.app_version}` : ''}
                   </td>
-                  <td className="px-3 py-2"><Tag tone={REAL_TONE[u.real]}>{REAL_LABEL[u.real] || u.real}</Tag></td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <Tag tone={REAL_TONE[u.real]}>{REAL_LABEL[u.real] || u.real}</Tag>
+                    {u.activity_state && (
+                      <Tag tone={ACTIVITY_TONE[u.activity_state]} className="ml-1">
+                        {ACTIVITY_LABEL[u.activity_state]}
+                      </Tag>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums">{u.active_days}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{u.study_days}</td>
                 </tr>

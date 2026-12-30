@@ -15,6 +15,8 @@ import {
 } from './appArt';
 
 const PLATFORM_LABEL = { ios: 'iOS', android: 'Android', web: '웹', unknown: '알 수 없음' };
+const ACTIVITY_LABEL = { active: '활성', at_risk: '잠재 이탈', churned: '이탈' };
+const ACTIVITY_TONE = { active: 'green', at_risk: 'yellow', churned: 'red' };
 const LOGIN_LABEL = { google: 'Google', apple: 'Apple', other: '기타' };
 const REAL_LABEL = { real: '실사용자', pending: '판정 대기', no: '미전환' };
 const REAL_TONE = { real: 'green', pending: 'yellow', no: 'gray' };
@@ -113,8 +115,8 @@ function Profile({ p }) {
     <Section title="프로필">
       <div className="mb-3 flex flex-wrap gap-1.5">
         {p.real && <Tag tone={REAL_TONE[p.real]}>{REAL_LABEL[p.real]}</Tag>}
+        {p.activity_state && <Tag tone={ACTIVITY_TONE[p.activity_state]}>{ACTIVITY_LABEL[p.activity_state]}</Tag>}
         {p.excluded && <Tag tone="red">통계 제외 계정</Tag>}
-        {p.churned && <Tag tone="yellow">이탈</Tag>}
         {p.app_deleted && <Tag tone="gray">앱 삭제 추정</Tag>}
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
