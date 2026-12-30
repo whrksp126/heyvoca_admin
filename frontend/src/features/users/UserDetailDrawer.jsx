@@ -23,12 +23,11 @@ const REAL_TONE = { real: 'green', pending: 'yellow', no: 'gray' };
 const LANG_LABEL = { en: '영어', ja: '일본어' };
 
 const TEST_TYPE_LABEL = {
-  plant: '새 씨앗 심기', quick: '농장 돌보기', recommend: '추천 학습', chat: '채팅 학습',
-  test: '단어장 테스트', exam: '자유 설정 테스트', today: '오늘의 학습', study: '집중 반복 학습',
-  pick: '밭 골라 돌보기', script: '글자 학습', placement: '수준 측정', rotten: '썩은 단어 살리기',
+  plant: '새 씨앗 심기',
+  quick: '농장 돌보기',
 };
-// 세션 종류 그림 — 심기는 씨앗 봉투, 듣기 학습은 물 주는 마스코트, 나머지 돌보기는 물뿌리개(앱 IconCare)
-const testTypeArt = (t) => (t === 'plant' || t === 'placement' ? ART.seedPacket : t === 'study' ? ART.mascotWatering : ART.care);
+// 씨앗 심기는 씨앗 봉투 그림, 나머지(복습 등)는 물뿌리개
+const testTypeArt = (t) => (t === 'plant' ? ART.seedPacket : ART.care);
 
 const SHIELD_REASON = {
   WEEKLY_GRANT: '주간 지급', STREAK_REWARD: '연속 보상', GEM_PURCHASE: '보석 구매', SPENT: '사용',
@@ -128,7 +127,9 @@ function Profile({ p }) {
         <KV label="학습 언어">{LANG_LABEL[p.learning_lang] || p.learning_lang}{p.multi_lang_enabled ? ' (다국어 켬)' : ''}</KV>
         <KV label="사용 일수 / 학습 일수">{fmt(p.active_days)}일 / {fmt(p.study_days)}일</KV>
         <KV label="하루 새 씨앗">{fmt(p.daily_new_limit)}개</KV>
-        <KV label="가입 경로·목표">{p.source_channel || '—'} · {p.learning_goal || '—'}</KV>
+        {(p.source_channel || p.learning_goal) && (
+          <KV label="가입 경로·목표">{p.source_channel || '—'} · {p.learning_goal || '—'}</KV>
+        )}
       </div>
       <div className="mt-4 mb-1.5 text-xs font-semibold text-layout-gray-400">창고</div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -284,7 +285,6 @@ function Books({ books }) {
                   <span className="flex items-center gap-1.5">
                     {b.bookstore_id && <SealCheck size={14} weight="fill" className="shrink-0 text-secondary-blue-600" aria-label="서점 단어장" />}
                     <span className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-[-0.03em] text-layout-black">{b.name}</span>
-                    {b.book_kind === 'script' && <Tag tone="purple">글자</Tag>}
                     {b.bookstore_id && <Tag tone="blue">서점</Tag>}
                     {b.language !== 'en' && <Tag tone="gray">{LANG_LABEL[b.language] || b.language}</Tag>}
                     <span className="shrink-0 text-xs text-layout-gray-400 tabular-nums">{fmt(b.total)}단어</span>
