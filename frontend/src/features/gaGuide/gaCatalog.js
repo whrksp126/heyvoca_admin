@@ -3,14 +3,15 @@
 //   - 랜딩: heyvoca_landing/src/layouts/BaseLayout.astro, src/pages/go.astro
 //   - 앱:   heyvoca_app/src/v2/lib/analytics.js (앱 1.2.0 네이티브 화면), src/handlers/nativeMessages.ts (setAnalyticsUserId)
 
-export const UPDATED_AT = '2026-12-30';
+export const UPDATED_AT = '2026-12-31';
 
 export const STREAMS = [
   {
     key: 'web',
-    label: '예전 웹 화면 (2026-12-30 종료)',
+    label: '예전 웹 화면 (2026-12-30 종료 — 과거 기록만)',
     gaId: 'G-2E52ET68PR',
-    desc: '앱 1.1.x 이하와 웹의 지난 기록입니다. 1.2.0 출시로 웹 화면이 없어져 새 이벤트는 쌓이지 않습니다. 지금 행동은 아래 "모바일 앱" 스트림을 보세요.',
+    desc: '1.2.0 출시로 웹 화면이 없어졌습니다. 새 이벤트는 더 쌓이지 않습니다. 과거 기록 조회 외에는 아래 "모바일 앱" 스트림을 보세요.',
+    archived: true,
   },
   {
     key: 'landing',
@@ -225,6 +226,15 @@ export const EVENTS = [
     ],
   },
   {
+    stream: 'app', kind: 'event', name: 'home_study_tap', group: '학습',
+    when: '홈 화면에서 학습 버튼(오늘 할 일 카드 · 복습하기 · 신규 단어 학습 · 실전 예문 학습)을 탭했을 때.',
+    where: '홈 화면',
+    params: [
+      { key: 'mode', desc: 'review(복습) / plant(신규 단어 학습) / sentence(실전 예문 학습)' },
+    ],
+    tip: 'home_study_tap → study_start 비율이 낮으면 버튼을 눌렀지만 단어가 없어서 학습이 시작되지 않은 것입니다.',
+  },
+  {
     stream: 'app', kind: 'event', name: 'study_start', group: '학습',
     when: '학습을 새로 시작해 문제가 준비됐을 때. (하던 학습을 이어 할 때는 안 찍힘)',
     where: '학습 화면',
@@ -243,7 +253,26 @@ export const EVENTS = [
       { key: 'correct_cnt', desc: '맞힌 문제 수' },
       { key: 'incorrect_cnt', desc: '틀린 문제 수' },
     ],
-    tip: 'study_start 대비 study_complete 비율 = 학습 완주율.',
+    tip: 'study_start 대비 study_complete 비율 = 학습 완주율. study_abandon 도 함께 보면 이탈 구간이 보입니다.',
+  },
+  {
+    stream: 'app', kind: 'event', name: 'study_abandon', group: '학습',
+    when: '학습 중(문제 풀기 단계)에서 "학습 그만하기" 확인 시트가 열릴 때. (뒤로가기·홈 버튼으로 이탈 시도 시 항상 찍힘)',
+    where: '학습 화면',
+    params: [
+      { key: 'test_type', desc: 'study_start 와 같음' },
+      { key: 'answered_cnt', desc: '이탈 시점까지 답한 문제 수' },
+    ],
+    tip: 'answered_cnt 가 0이면 첫 문제도 보지 않고 나간 것. 낮을수록 초반 이탈. study_abandon / study_start = 이탈률.',
+  },
+  {
+    stream: 'app', kind: 'event', name: 'first_study_complete', group: '학습',
+    when: '가입 후 처음으로 학습을 끝까지 완료했을 때. 계정당 한 번만 찍힘.',
+    where: '학습 결과 화면',
+    params: [
+      { key: 'test_type', desc: 'study_start 와 같음' },
+    ],
+    tip: 'sign_up → first_study_complete 전환율 = 신규 가입자 중 실제로 학습까지 한 비율. 가입 퍼널의 핵심 지표.',
   },
   {
     stream: 'app', kind: 'event', name: 'new_word_complete', group: '학습',

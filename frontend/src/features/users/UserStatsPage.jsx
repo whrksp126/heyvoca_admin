@@ -224,12 +224,16 @@ const COLUMNS = [
   { key: 'study_days', label: '학습 일수', sortable: true },
 ];
 
+const LAUNCH_120_DATE = '2026-12-30'; // 1.2.0 정식 출시일
+
 function UserTable({ handleErr, onAuthError, toast }) {
   const [detail, setDetail] = useState(null); // { id, email } — 상세 드로어
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [real, setReal] = useState('');
+  const [activity, setActivity] = useState('');
   const [platform, setPlatform] = useState('');
+  const [since120, setSince120] = useState(false); // 1.2.0 출시 이후 가입자만
   const [sort, setSort] = useState({ key: 'created_at', order: 'desc' });
   const [page, setPage] = useState(1);
   const [list, setList] = useState({ items: [], total: 0, has_more: false });
@@ -243,12 +247,14 @@ function UserTable({ handleErr, onAuthError, toast }) {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    listStatUsers({ q: debounced, real, platform, sort: sort.key, order: sort.order, page, per_page: 50 })
+    const params = { q: debounced, real, activity, platform, sort: sort.key, order: sort.order, page, per_page: 50 };
+    if (since120) params.signup_after = LAUNCH_120_DATE;
+    listStatUsers(params)
       .then((res) => { if (alive) setList(res?.data || { items: [], total: 0 }); })
       .catch((e) => handleErr(e, '사용자 목록을 불러오지 못했습니다.'))
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [debounced, real, platform, sort, page, handleErr]);
+  }, [debounced, real, activity, platform, since120, sort, page, handleErr]);
 
   const toggleSort = (key) => {
     setPage(1);
@@ -259,15 +265,26 @@ function UserTable({ handleErr, onAuthError, toast }) {
     <Card className="overflow-hidden">
       <div className="p-3 flex flex-wrap items-center gap-2 border-b border-layout-gray-100">
         <h3 className="text-sm font-semibold text-layout-black mr-auto">사용자 목록 <span className="text-layout-gray-300 font-normal">{fmt(list.total)}명</span></h3>
-        <Select value={real} onChange={(e) => { setReal(e.target.value); setPage(1); }} aria-label="실사용자 여부" className="w-32">
+        <button
+          type="button"
+          onClick={() => { setSince120((v) => !v); setPage(1); }}
+          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${since120 ? 'bg-primary-main-100 text-primary-main-600 border-primary-main-200' : 'bg-white text-layout-gray-400 border-layout-gray-100 hover:bg-layout-gray-50'}`}
+        >
+          1.2.0 출시 이후
+        </button>
+        <Select value={real} onChange={(e) => { setReal(e.target.value); setPage(1); }} aria-label="실사용자 여부" className="w-28">
           <option value="">전체</option>
           {Object.entries(REAL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
-        <Select value={platform} onChange={(e) => { setPlatform(e.target.value); setPage(1); }} aria-label="플랫폼" className="w-32">
+        <Select value={activity} onChange={(e) => { setActivity(e.target.value); setPage(1); }} aria-label="활성 상태" className="w-28">
+          <option value="">활성 전체</option>
+          {Object.entries(ACTIVITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Select>
+        <Select value={platform} onChange={(e) => { setPlatform(e.target.value); setPage(1); }} aria-label="플랫폼" className="w-28">
           <option value="">플랫폼 전체</option>
           {Object.entries(PLATFORM_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이메일·이름 검색" aria-label="사용자 검색" className="w-full sm:w-56" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이메일·이름 검색" aria-label="사용자 검색" className="w-full sm:w-48" />
       </div>
       {loading ? <Spinner label="사용자 목록을 불러오는 중…" /> : list.items.length === 0 ? (
         <div className="py-10 text-center text-sm text-layout-gray-300">조건에 맞는 사용자가 없습니다.</div>

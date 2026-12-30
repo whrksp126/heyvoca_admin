@@ -90,10 +90,11 @@ export default function GaGuidePage() {
       </div>
 
       {byStream.map((s) => (
-        <Card key={s.key} className="overflow-hidden">
+        <Card key={s.key} className={`overflow-hidden${s.archived ? ' opacity-60' : ''}`}>
           <div className="px-5 py-4 bg-layout-gray-50 border-b border-layout-gray-100">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-layout-black">{s.label}</h2>
+              {s.archived && <Tag tone="gray">종료됨</Tag>}
               <code className="text-xs text-layout-gray-400">{s.gaId}</code>
             </div>
             <p className="text-sm text-layout-gray-400 mt-1">{s.desc}</p>
