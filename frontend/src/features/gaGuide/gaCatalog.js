@@ -3,7 +3,7 @@
 //   - 랜딩: heyvoca_landing/src/layouts/BaseLayout.astro, src/pages/go.astro
 //   - 앱:   heyvoca_app/src/v2/lib/analytics.js (앱 1.2.0 네이티브 화면), src/handlers/nativeMessages.ts (setAnalyticsUserId)
 
-export const UPDATED_AT = '2026-12-31';
+export const UPDATED_AT = '2026-12-31'; // 웹 스트림 이벤트 제거, 앱·랜딩만 유지
 
 export const STREAMS = [
   {
@@ -29,130 +29,6 @@ export const STREAMS = [
 
 // kind: auto(자동) | event(직접 심은 이벤트) | user(사용자 식별)
 export const EVENTS = [
-  // ───────── 서비스(웹) ─────────
-  {
-    stream: 'web', kind: 'auto', name: 'page_view', group: '화면 이동',
-    when: '화면(주소)이 바뀔 때마다 1번.',
-    where: '모든 화면 — 홈(/home), 단어장(/vocabulary-sheets), 사전(/dictionary), 서점(/book-store), 학습(/take-test), 학습 결과(/take-test/result), 마이(/mypage), 온보딩(/onboarding), 로그인(/login) 등',
-    params: [
-      { key: 'page_path', desc: '화면 주소 (예: /home)' },
-    ],
-    tip: '"페이지 및 화면" 보고서에서 화면별 조회수를 보면 됩니다.',
-  },
-  {
-    stream: 'web', kind: 'auto', name: 'page_view (시트·팝업)', group: '화면 이동',
-    when: '아래에서 올라오는 시트·전체 시트·팝업이 열릴 때. 닫히면 원래 화면 page_view 가 다시 1번 찍힘.',
-    where: '모든 시트·팝업 — 주소가 "<원래 화면>/sheet/<시트 이름>" 형태 (예: /home/sheet/AddWordNewBottomSheet)',
-    params: [
-      { key: 'sheet_name', desc: '시트 이름 (개발 파일명)' },
-      { key: 'sheet_type', desc: 'bottom(아래 시트) / full(전체 시트) / overlay(팝업)' },
-    ],
-    tip: '주소에 "/sheet/" 가 들어간 행만 필터하면 팝업·시트 사용량만 볼 수 있습니다.',
-  },
-  {
-    stream: 'web', kind: 'event', name: 'sheet_close', group: '화면 이동',
-    when: '시트·팝업이 닫힐 때.',
-    where: '모든 시트·팝업',
-    params: [
-      { key: 'sheet_name', desc: '닫힌 시트 이름' },
-      { key: 'sheet_type', desc: 'bottom / full / overlay' },
-      { key: 'duration_ms', desc: '열려 있던 시간 (밀리초, 1000 = 1초)' },
-    ],
-  },
-  {
-    stream: 'web', kind: 'event', name: 'onboarding_start', group: '가입 퍼널',
-    when: '온보딩(첫 방문 체험) 화면에 들어왔을 때.',
-    where: '온보딩 (/onboarding)',
-    params: [],
-    tip: '가입 퍼널의 시작점. onboarding_start → study_start(is_guest) → sign_up 순으로 보면 이탈 구간이 보입니다.',
-  },
-  {
-    stream: 'web', kind: 'event', name: 'sign_up', group: '가입 퍼널',
-    when: '새 사용자가 가입을 마쳤을 때 (온보딩에서 한 체험 기록이 계정에 저장된 순간).',
-    where: '온보딩 마지막 단계 로그인 직후, 또는 로그인 후 첫 화면(/) 진입 시',
-    params: [
-      { key: 'method', desc: '가입 수단 — google / apple' },
-    ],
-  },
-  {
-    stream: 'web', kind: 'event', name: 'onboarding_complete', group: '가입 퍼널',
-    when: 'sign_up 과 항상 같이, 같은 순간에 찍힘.',
-    where: 'sign_up 과 동일',
-    params: [],
-  },
-  {
-    stream: 'web', kind: 'event', name: 'login', group: '가입 퍼널',
-    when: '구글 / 애플 로그인에 성공했을 때 (신규·기존 사용자 모두).',
-    where: '로그인 화면 (/login), 온보딩 마지막 로그인 단계',
-    params: [
-      { key: 'method', desc: 'google / apple' },
-    ],
-  },
-  {
-    stream: 'web', kind: 'event', name: 'study_start', group: '학습',
-    when: '학습(문제 풀기) 화면에 들어왔을 때.',
-    where: '학습 (/take-test) — 홈 "오늘 할 일", 단어장 학습, 온보딩 체험 등',
-    params: [
-      { key: 'test_type', desc: '학습 종류 (예: today = 오늘 할 일)' },
-      { key: 'is_guest', desc: 'true = 가입 전 체험 학습' },
-      { key: 'is_placement', desc: 'true = 온보딩 수준 테스트' },
-    ],
-  },
-  {
-    stream: 'web', kind: 'event', name: 'study_complete', group: '학습',
-    when: '로그인 사용자가 학습을 끝까지 마치고 결과가 저장됐을 때. (가입 전 체험은 안 찍힘)',
-    where: '학습 결과 (/take-test/result)',
-    params: [
-      { key: 'correct_cnt', desc: '맞힌 문제 수' },
-      { key: 'incorrect_cnt', desc: '틀린 문제 수' },
-    ],
-    tip: 'study_start 대비 study_complete 비율 = 학습 완주율.',
-  },
-  {
-    stream: 'web', kind: 'event', name: 'word_add', group: '단어·단어장',
-    when: '단어장에 단어를 새로 추가했을 때. (단어장 간 이동은 제외)',
-    where: '단어장 "단어 추가" 시트, 사전 검색 결과, 학습 중 단어 말풍선',
-    params: [
-      { key: 'source', desc: 'direct = 단어장에서 직접 추가 / pick_plot = 사전 검색·단어 말풍선에서 "단어장에 담기" / word_sheet = 단어 시트에서 추가' },
-    ],
-  },
-  {
-    stream: 'web', kind: 'event', name: 'vocabook_create', group: '단어·단어장',
-    when: '사용자가 빈 단어장을 직접 만들었을 때.',
-    where: '단어장 (/vocabulary-sheets) — 새 단어장 만들기',
-    params: [],
-  },
-  {
-    stream: 'web', kind: 'event', name: 'bookstore_add', group: '단어·단어장',
-    when: '서점의 단어장을 내 단어장으로 가져왔을 때.',
-    where: '서점 (/book-store)',
-    params: [
-      { key: 'book_id', desc: '가져온 서점 단어장 번호 (어드민 "북스토어" 메뉴의 ID)' },
-    ],
-  },
-  {
-    stream: 'web', kind: 'event', name: 'purchase', group: '결제',
-    when: '보석(인앱 결제) 구매가 성공하고 서버 확인까지 끝났을 때.',
-    where: '상점 → 보석 구매 시트',
-    params: [
-      { key: 'value', desc: '결제 금액 (원)' },
-      { key: 'currency', desc: '항상 KRW' },
-      { key: 'transaction_id', desc: '구매 번호' },
-      { key: 'items', desc: '상품 ID' },
-    ],
-    tip: 'GA "수익 창출" 보고서에 자동 반영됩니다.',
-  },
-  {
-    stream: 'web', kind: 'user', name: 'user_id', group: '사용자 식별',
-    when: '로그인하면 내부 사용자 번호를 연결, 로그아웃·탈퇴 시 해제. (이메일·닉네임은 보내지 않음)',
-    where: '앱 전체 (로그인 상태가 바뀔 때)',
-    params: [
-      { key: 'user_id', desc: '헤이보카 내부 사용자 번호' },
-      { key: 'platform (사용자 속성)', desc: 'app_ios / app_android / web' },
-    ],
-    tip: '같은 사람이 폰·PC 에서 쓰면 한 명으로 합쳐 집계됩니다.',
-  },
-
   // ───────── 랜딩 ─────────
   {
     stream: 'landing', kind: 'auto', name: 'page_view', group: '방문',
