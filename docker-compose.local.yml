@@ -23,7 +23,6 @@ services:
       ANTHROPIC_API_KEY: ""
     volumes:
       - ./app:/app/app
-      - ./application.py:/app/application.py
       - ./run.py:/app/run.py
       - ./config.py:/app/config.py
     networks:

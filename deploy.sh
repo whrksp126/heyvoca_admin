@@ -14,7 +14,7 @@ ENV=$1
 # ─── 서버 접속 정보 ───
 SSH_KEY="$HOME/.ssh/ghmate_server"
 SSH_USER="ghmate"
-SSH_HOST="ghmate.iptime.org"
+SSH_HOST="origin.ghmate.com"
 SSH_PORT="222"
 REMOTE_DIR="/srv/projects/heyvoca_admin"
 
@@ -41,7 +41,7 @@ esac
 echo ">>> [admin/$ENV] 배포를 시작합니다..."
 
 # 서버에서 git pull → 이미지 빌드 → 재시작
-ssh -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "
+ssh -o HostKeyAlias='[ghmate.iptime.org]:222' -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "
     set -e
     cd ${REMOTE_DIR}
     echo '>>> git pull...'
@@ -62,7 +62,7 @@ fi
 # ─── 배포 후 헬스체크 (gunicorn 부팅 확인) ───
 echo ">>> [admin/$ENV] 컨테이너 부팅 대기 (최대 60초)..."
 sleep 8
-HEALTH_OUTPUT=$(ssh -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
+HEALTH_OUTPUT=$(ssh -o HostKeyAlias='[ghmate.iptime.org]:222' -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
     "for i in \$(seq 1 12); do
         out=\$(docker logs heyvoca_admin_${ENV} --tail 200 2>&1)
         if echo \"\$out\" | grep -q 'Starting gunicorn'; then
