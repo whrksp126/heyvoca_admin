@@ -45,8 +45,6 @@ export const getAdminVocaBookWords = (id, { page = 1, perPage = 50 } = {}) =>
 export const addAdminVocaBookWord = (id, payload) => apiPost(`/api/admin_voca_book/${id}/word`, payload);      // T18
 export const removeAdminVocaBookWord = (id, vocaId) => apiDelete(`/api/admin_voca_book/${id}/word/${vocaId}`); // T19
 export const createAdminVocaBookFromAI = (payload) => apiPost('/api/admin_voca_book/from_ai', payload);        // T21
-export const tagExamples = (id) => apiPost(`/api/admin_voca_book/${id}/tag_examples`, {});                     // T22
-export const saveTaggedExamples = (id, payload) => apiPatch(`/api/admin_voca_book/${id}/save_tagged_examples`, payload); // T23
 
 // ──────────────────────────────────────────────────────────
 // 북스토어 (팀원 standalone CRUD) : T3~T7

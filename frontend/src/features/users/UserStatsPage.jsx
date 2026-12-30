@@ -193,16 +193,6 @@ export default function UserStatsPage({ onAuthError }) {
                 </table>
               </div>
             </Section>
-            <Section title="입문 퀘스트 단계별 도달률" desc="기간 내 가입자 중 각 퀘스트를 완료한 비율">
-              <DistBars
-                color={SERIES_COLORS[3]}
-                items={(data.quest_steps || []).map((q) => ({ key: q.key, label: q.title, count: q.count }))}
-                empty="기간 내 가입자가 없습니다."
-              />
-              <p className="text-[11px] text-layout-gray-300 mt-2">
-                단계별 %: {(data.quest_steps || []).map((q) => `${q.title} ${pct(q.rate)}`).join(' · ')}
-              </p>
-            </Section>
           </div>
         </>
       )}

@@ -1,9 +1,9 @@
 // 유저 관리 — 사용자 한 명의 학습 기록 상세 (읽기 전용).
 // 숫자는 앱이 쓰는 서비스 함수를 그대로 호출해 만든다(heyvoca_back app/services/admin_user_detail.py).
-// 2026-11-19 2차 — 드로어 안은 사용자가 앱에서 보는 그림 그대로(작물·아이템·불꽃·메달·퀘스트·문제 유형).
+// 2026-11-19 2차 — 드로어 안은 사용자가 앱에서 보는 그림 그대로(작물·아이템·불꽃·메달·문제 유형).
 // 그림·이름·색은 ./appArt.jsx 가 앱(heyvoca_front)에서 옮겨 온 것만 쓴다.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CaretDown, CaretRight, Check, SealCheck } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, SealCheck } from '@phosphor-icons/react';
 import { Drawer } from '@/components/ui/overlays';
 import { Button, Card, Spinner, Tag } from '@/components/ui/primitives';
 import { ApiError } from '@/lib/api';
@@ -558,68 +558,6 @@ function Achievements({ list }) {
   );
 }
 
-/** 입문 퀘스트 — 앱 QuestSteps 세로 타임라인(완료 초록 체크 / 지금 할 것 / 남음 + 보상 보석) */
-function Quests({ q }) {
-  if (!q) return null;
-  const missions = q.missions || [];
-  const done = missions.filter((m) => m.done).length;
-  return (
-    <Section
-      title="입문 퀘스트"
-      desc={q.legacy ? '수준 측정형 온보딩 이전 가입자 — 앱에서는 퀘스트가 보이지 않고 전부 완료로 간주한다.' : `완료 ${done}/${missions.length}`}
-      right={<div className="flex gap-1">
-        {q.required_done && <Tag tone="green">필수 완료</Tag>}
-        {q.quest_hidden && <Tag tone="gray">홈 카드 숨김</Tag>}
-      </div>}
-    >
-      <ol className="flex flex-col">
-        {missions.map((m, idx) => {
-          const isCurrent = q.current_mission === m.key && !m.done;
-          const isLast = idx === missions.length - 1;
-          return (
-            <li key={m.key} className="relative">
-              {!isLast && (
-                <span aria-hidden className="absolute left-[11px] top-[29px] bottom-[-7px] w-[2px] overflow-hidden rounded-full bg-layout-gray-100">
-                  {m.done && <span className="absolute inset-0 bg-status-success-600" />}
-                </span>
-              )}
-              <div className="relative flex min-h-[36px] w-full items-center gap-2.5 py-[5px]">
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
-                    m.done
-                      ? 'bg-status-success-600 text-white'
-                      : isCurrent
-                        ? 'border-[1.5px] border-status-success-600 bg-status-success-50 text-status-success-600'
-                        : 'border-[1.5px] border-layout-gray-200 bg-white text-layout-gray-300'
-                  }`}
-                >
-                  {m.done ? <Check size={13} weight="bold" /> : (m.order ?? idx + 1)}
-                </span>
-                <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <span className={`min-w-0 truncate text-sm tracking-[-0.02em] ${
-                    m.done ? 'font-semibold text-layout-gray-300 line-through decoration-layout-gray-200'
-                      : isCurrent ? 'font-extrabold text-layout-black' : 'font-semibold text-layout-gray-400'}`}
-                  >
-                    {m.title}
-                  </span>
-                  {m.required && <Tag tone="pink">필수</Tag>}
-                  {isCurrent && <Tag tone="green">지금 할 것</Tag>}
-                </span>
-                <span className="shrink-0 text-[11px] text-layout-gray-300 tabular-nums">{m.completed_at ? dt(m.completed_at) : ''}</span>
-                {m.reward_gem > 0 && (
-                  <span className={`flex shrink-0 items-center gap-0.5 text-xs font-extrabold tabular-nums ${m.done ? 'text-layout-gray-300' : 'text-primary-main-600'}`}>
-                    <Img src={ART.gem} size={16} className={m.done ? 'opacity-50' : ''} />{m.reward_gem}
-                  </span>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </Section>
-  );
-}
-
 /** 학습 기록 한 줄의 문제 유형 칩 — 앱 테스트 설정 타일 그림 */
 function QuestionTypeChips({ types, lang }) {
   if (!types?.length) return null;
@@ -805,7 +743,6 @@ export default function UserDetailDrawer({ userId, title, onClose, onAuthError, 
           <FarmSummary farm={data.farm} languages={data.languages} />
           <Books books={data.books} />
           <Streak s={data.streak} />
-          <Quests q={data.quests} />
           <Achievements list={data.achievements} />
           <History userId={userId} total={data.sessions_total} handleErr={handleErr} lang={data.profile?.learning_lang} />
         </>

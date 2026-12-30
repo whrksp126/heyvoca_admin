@@ -1,17 +1,16 @@
 // GA4 이벤트 안내서 데이터 — 마케팅·기획 팀원이 "어떤 이벤트가 언제 찍히는지" 보는 용도.
 // ⚠️ 실서비스 코드에서 GA 이벤트를 추가·변경·삭제하면 이 파일도 같이 고칠 것.
-//   - 웹:   heyvoca_service/heyvoca_front/src/utils/analytics.js (trackEvent/trackPageView 호출처)
 //   - 랜딩: heyvoca_landing/src/layouts/BaseLayout.astro, src/pages/go.astro
 //   - 앱:   heyvoca_app/src/v2/lib/analytics.js (앱 1.2.0 네이티브 화면), src/handlers/nativeMessages.ts (setAnalyticsUserId)
 
-export const UPDATED_AT = '2026-12-23';
+export const UPDATED_AT = '2026-12-30';
 
 export const STREAMS = [
   {
     key: 'web',
-    label: '헤이보카 서비스 (앱 화면 + 웹)',
+    label: '예전 웹 화면 (2026-12-30 종료)',
     gaId: 'G-2E52ET68PR',
-    desc: '웹과 앱 1.1.x 이하의 사용자 행동이 쌓입니다(그 버전까지는 앱 화면도 웹). 앱 1.2.0부터 앱 안의 행동은 아래 "모바일 앱" 스트림에 쌓입니다. 사용자 속성 platform 으로 app_ios / app_android / web 을 구분하세요.',
+    desc: '앱 1.1.x 이하와 웹의 지난 기록입니다. 1.2.0 출시로 웹 화면이 없어져 새 이벤트는 쌓이지 않습니다. 지금 행동은 아래 "모바일 앱" 스트림을 보세요.',
   },
   {
     key: 'landing',
