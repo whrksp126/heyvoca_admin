@@ -1,7 +1,5 @@
-// 북스토어 생성(T4) / 수정(T5) 폼 모달.
-// - 생성: name, level_id(필수), gem, category, category_id, 노출여부, 색상, 연결 단어장 지정
-// - 수정: name, color, is_visible, gem, category_id (백엔드가 허용하는 필드만)
-import React, { useEffect, useMemo, useState } from 'react';
+// 상점 상품 생성(T4) / 수정(T5) 폼 모달.
+import React, { useEffect, useState } from 'react';
 import { Modal } from '@/components/ui/overlays';
 import { Button, Field, Input, Select, ToggleSwitch } from '@/components/ui/primitives';
 import ColorThemePicker, { COLOR_THEMES } from '@/components/ui/ColorThemePicker';
@@ -32,15 +30,12 @@ function normalizeColor(raw) {
 const LINK_BOOK = 'book';   // book_id (기본 단어장)
 const LINK_ADMIN = 'admin'; // admin_voca_book_id (관리자 단어장)
 
-export default function BookstoreFormModal({ open, mode, initial, levels, categories, onClose, onSaved, onAuthError }) {
+export default function BookstoreFormModal({ open, mode, initial, categories, onClose, onSaved, onAuthError }) {
   const toast = useToast();
   const isEdit = mode === 'edit';
 
   const [name, setName] = useState('');
-  const [levelId, setLevelId] = useState('');
   const [gem, setGem] = useState('0');
-  const [order, setOrder] = useState('0');
-  const [category, setCategory] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [isVisible, setIsVisible] = useState(true);
   const [color, setColor] = useState({ ...DEFAULT_THEME });
@@ -55,10 +50,7 @@ export default function BookstoreFormModal({ open, mode, initial, levels, catego
     setErrors({});
     if (isEdit && initial) {
       setName(initial.name || '');
-      setLevelId(initial.level_id != null ? String(initial.level_id) : '');
       setGem(String(initial.gem ?? 0));
-      setOrder(String(initial.downloads ?? 0));
-      setCategory(initial.category || '');
       setCategoryId(initial.category_id != null ? String(initial.category_id) : '');
       setIsVisible(initial.hide !== 'Y');
       setColor(normalizeColor(initial.color));
@@ -71,27 +63,18 @@ export default function BookstoreFormModal({ open, mode, initial, levels, catego
       }
     } else {
       setName('');
-      setLevelId('');
       setGem('0');
-      setOrder('0');
-      setCategory('');
       setCategoryId('');
       setIsVisible(true);
       setColor({ ...DEFAULT_THEME });
-      setLinkType(LINK_BOOK);
+      setLinkType(LINK_ADMIN);
       setLinkId('');
     }
   }, [open, isEdit, initial]);
 
-  const selectedLevel = useMemo(
-    () => levels.find((l) => String(l.id) === String(levelId)),
-    [levels, levelId],
-  );
-
   const validate = () => {
     const e = {};
     if (!name.trim()) e.name = '이름을 입력하세요.';
-    if (!isEdit && !levelId) e.levelId = '레벨을 선택하세요.';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -113,16 +96,11 @@ export default function BookstoreFormModal({ open, mode, initial, levels, catego
       } else {
         const payload = {
           name: name.trim(),
-          level_id: Number(levelId),
-          level_name: selectedLevel?.level_name,
           gem: Number(gem) || 0,
-          order: Number(order) || 0,
-          category: category.trim(),
           category_id: categoryId ? Number(categoryId) : null,
           is_visible: isVisible,
           color,
         };
-        // 연결 단어장: 둘 중 하나만 전송
         if (linkId) {
           if (linkType === LINK_ADMIN) payload.admin_voca_book_id = Number(linkId);
           else payload.book_id = Number(linkId);
@@ -159,30 +137,8 @@ export default function BookstoreFormModal({ open, mode, initial, levels, catego
     >
       <div className="space-y-4">
         <Field label="이름" required error={errors.name}>
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="북스토어 이름" />
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="상품 이름" />
         </Field>
-
-        <div className="grid grid-cols-2 gap-4">
-          <Field
-            label="레벨"
-            required={!isEdit}
-            error={errors.levelId}
-            hint={isEdit ? '레벨은 생성 후 변경할 수 없습니다.' : undefined}
-          >
-            <Select value={levelId} onChange={(e) => setLevelId(e.target.value)} disabled={isEdit}>
-              <option value="">선택</option>
-              {levels.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.level_name ? `${l.level_name} (Lv.${l.level})` : `Lv.${l.level}`}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <Field label="보석 가격 (gem)">
-            <Input type="number" min="0" value={gem} onChange={(e) => setGem(e.target.value)} />
-          </Field>
-        </div>
 
         <div className="grid grid-cols-2 gap-4">
           <Field label="카테고리">
@@ -193,32 +149,23 @@ export default function BookstoreFormModal({ open, mode, initial, levels, catego
               ))}
             </Select>
           </Field>
-
-          {!isEdit && (
-            <Field label="카테고리 라벨 (자유 입력)" hint="레거시 category 텍스트 필드">
-              <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="예: 토익" />
-            </Field>
-          )}
+          <Field label="보석 가격">
+            <Input type="number" min="0" value={gem} onChange={(e) => setGem(e.target.value)} />
+          </Field>
         </div>
 
         {!isEdit && (
           <div className="grid grid-cols-2 gap-4">
             <Field label="연결 단어장 종류">
               <Select value={linkType} onChange={(e) => setLinkType(e.target.value)}>
-                <option value={LINK_BOOK}>기본 단어장 (book_id)</option>
                 <option value={LINK_ADMIN}>관리자 단어장 (admin_voca_book_id)</option>
+                <option value={LINK_BOOK}>기본 단어장 (book_id)</option>
               </Select>
             </Field>
             <Field label="단어장 ID" hint="비워두면 연결하지 않습니다.">
               <Input type="number" min="1" value={linkId} onChange={(e) => setLinkId(e.target.value)} placeholder="ID" />
             </Field>
           </div>
-        )}
-
-        {!isEdit && (
-          <Field label="정렬 순서 (downloads)" hint="목록 정렬 기준값">
-            <Input type="number" min="0" value={order} onChange={(e) => setOrder(e.target.value)} />
-          </Field>
         )}
 
         <Field label="노출 여부">
