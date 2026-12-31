@@ -149,8 +149,8 @@ function SupportDetailDrawer({ id, adminId, onClose, onChanged, handleErr, toast
   const save = async (patch, done) => {
     setSaving(true);
     try {
-      await patchSupport(id, patch);
-      toast.success(done);
+      const push = (await patchSupport(id, patch))?.data?.push;
+      toast.success(!push ? done : push.sent ? `${done} 알림도 보냈습니다.` : `${done} 알림 받을 기기가 없어, 사용자가 앱을 열면 보입니다.`);
       onChanged();
     } catch (e) { handleErr(e, '저장에 실패했습니다.'); }
     finally { setSaving(false); }
@@ -176,7 +176,7 @@ function SupportDetailDrawer({ id, adminId, onClose, onChanged, handleErr, toast
             {r.replied_at && <p>답변 {fmtDate(r.replied_at)}{r.replied_by ? ` · ${r.replied_by}` : ''}</p>}
           </div>
 
-          <Field label="답변" hint={`앱의 내 문의 목록에 그대로 보입니다. ${reply.length}/${REPLY_MAX}`}>
+          <Field label="답변" hint={`저장하면 사용자에게 알림이 가고 앱에 그대로 보입니다. ${reply.length}/${REPLY_MAX}`}>
             <Textarea value={reply} maxLength={REPLY_MAX} rows={6} onChange={(e) => setReply(e.target.value)} placeholder="사용자에게 보낼 답변" />
           </Field>
           <div className="flex flex-wrap gap-2">
