@@ -115,7 +115,7 @@ export const EVENTS = [
     when: '학습을 새로 시작해 문제가 준비됐을 때. (하던 학습을 이어 할 때는 안 찍힘)',
     where: '학습 화면',
     params: [
-      { key: 'test_type', desc: 'today = 단어 학습(복습) / plant = 새 단어 학습 / sentence = 실전 예문' },
+      { key: 'test_type', desc: 'today = 단어 학습(복습) / plant = 새 단어 학습 / sentence = 실전 예문 / book = 단어장 골라 학습' },
       { key: 'word_cnt', desc: '이번에 학습할 단어 수' },
     ],
   },
